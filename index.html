@@ -109,6 +109,7 @@ dialog::backdrop{background:rgba(0,0,0,.82)}
 .notice-primary{width:100%}
 .notice-destination{text-align:center;color:var(--muted);font-size:12px;margin:10px 0 0}
 .copy-link{margin-top:10px;background:none;border:0;color:var(--muted);width:100%;min-height:42px;font-size:13px;text-decoration:underline;text-underline-offset:4px}
+#save-signup button,#save-signup a{background:none;border:0;color:inherit;font:inherit;min-height:36px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .copy-status{margin:0;text-align:center;font-size:12px;color:var(--muted)}
 /* Five equal cards on desktop; natural vertical reading order on mobile. */
 .creator-info{padding:7px 16px 18px;gap:16px}
@@ -260,7 +261,9 @@ dialog::backdrop{background:rgba(0,0,0,.82)}
       <div class="creator-grid" id="creator-grid"></div>
     </section>
   </main>
-  <footer class="footer" id="footer"><span>Flyout &nbsp; / &nbsp; 크리에이터와 나누는 일상의 대화</span><span class="legal"><a href="https://flyout.fun/terms" target="_blank" rel="noopener">이용약관</a><a href="https://flyout.fun/privacy" target="_blank" rel="noopener">개인정보처리방침</a></span></footer>
+  <footer class="footer" id="footer"><span>Flyout &nbsp; / &nbsp; 크리에이터와 나누는 일상의 대화</span>
+    <span id="save-signup" hidden><button id="save-signup-button" type="button">나중에 가입할 링크 복사</button> <a id="saved-signup-link" hidden>가입 링크</a> <span id="save-signup-status" role="status"></span></span>
+    <span class="legal"><a href="https://flyout.fun/terms" target="_blank" rel="noopener">이용약관</a><a href="https://flyout.fun/privacy" target="_blank" rel="noopener">개인정보처리방침</a></span></footer>
 </div>
 <noscript><p class="no-js">크리에이터 사진과 기기에 맞는 가입 링크를 보려면 브라우저에서 JavaScript를 켜 주세요.</p></noscript>
 
@@ -276,6 +279,7 @@ dialog::backdrop{background:rgba(0,0,0,.82)}
   <p class="copy-status" id="copy-status" role="status"></p>
 </dialog>
 
+<script src="/assets/campaign.js"></script>
 <script>
 'use strict';
 (() => {
@@ -306,6 +310,25 @@ dialog::backdrop{background:rgba(0,0,0,.82)}
   const taggedMedium = clean(qs.get('utm_medium')||qs.get('m')), paidVisit = /^(paid_social|paidsocial|paid|cpc|ppc)$/i.test(taggedMedium); const medium = taggedMedium||(detectedSource?'paid_social':preview?'preview':'referral'); // Only explicit paid tags change Android routing.
   const campaign = clean(qs.get('utm_campaign')||qs.get('c'))||(preview?'test_creator_landing':'creator_landing');
   const adContent = clean(qs.get('utm_content'));
+  const handoff = window.FlyoutCampaign?.resolve(qs, {utm_source:source, utm_medium:taggedMedium, utm_campaign:campaign}, true) || new URLSearchParams();
+  const handoffPaid = paidVisit || /^(paid_social|paidsocial|paid|cpc|ppc|cpm|display|paid_search|banner)$/i.test(handoff.get('utm_medium') || '');
+  if (handoffPaid && handoff.has('utm_source') && handoff.has('utm_campaign')) {
+    const signup = new URL('https://flyout.fun/register');
+    for (const [key, value] of handoff) signup.searchParams.set(key, value);
+    if (isIOS) signup.searchParams.set('redirect', '/ios-app');
+    const fallback = $('saved-signup-link'), status = $('save-signup-status');
+    fallback.href = signup.href;
+    $('save-signup').hidden = false;
+    $('save-signup-button').onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(signup.href);
+        status.textContent = '가입 링크를 복사했어요.';
+      } catch {
+        fallback.hidden = false;
+        status.textContent = '가입 링크를 길게 누르거나 우클릭해 복사해 주세요.';
+      }
+    };
+  }
   const clickIds = {};
   for(const key of ['fbclid','gclid','gbraid','wbraid']){const value=String(qs.get(key)||'');if(/^[A-Za-z0-9_-]{1,500}$/.test(value))clickIds[key]=value;}
   // A tagged visit carries its tags on the recruit links themselves, so the recruit page keeps the same
@@ -319,10 +342,13 @@ dialog::backdrop{background:rgba(0,0,0,.82)}
   function attributionFor(c){
     // Preserve ad identity and selected creator in a standard GA4 reporting dimension.
     // creator_id is also separate for future app/web signup integrations.
-    const content=(adContent?adContent+'|':'')+'creator_'+c.id;
-    const q=new URLSearchParams({utm_source:source,utm_medium:medium,utm_campaign:campaign,utm_content:content,creator_id:c.id,landing_variant:'creator_grid_v2'});
+    const savedContent=handoff.get('utm_content')||adContent;
+    const content=(savedContent?savedContent+'|':'')+'creator_'+c.id;
+    const q=new URLSearchParams({utm_source:source,utm_medium:medium,utm_campaign:campaign,creator_id:c.id,landing_variant:'creator_grid_v2'});
+    for(const [key,value] of handoff)q.set(key,value);
+    q.set('utm_content',content);
     for(const key of ['utm_id','utm_term','utm_source_platform'])if(qs.get(key))q.set(key,clean(qs.get(key)));
-    if(adContent)q.set('ad_content',adContent);
+    if(savedContent)q.set('ad_content',savedContent);
     for(const [key,value] of Object.entries(clickIds))q.set(key,value);
     return q;
   }
@@ -335,7 +361,7 @@ dialog::backdrop{background:rgba(0,0,0,.82)}
     const targets={web,ios,play,chrome};
     let route=isIOS?'ios':'web';
     if(isAndroid){
-      if(!paidVisit) route='play';
+      if(!handoffPaid) route='play';
       else if(inApp||/; wv\)/.test(ua)) route='chrome';
     }
     return {...targets,route,target:targets[route],device};

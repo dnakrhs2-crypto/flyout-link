@@ -46,6 +46,7 @@
   <noscript><p style="margin-top:20px"><a href="https://flyout.fun/register">Flyout 가입 페이지로 이동</a></p></noscript>
 </div>
 <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "f4fb1501470e436fb1efa565cb4e738c"}'></script>
+<script src="/assets/campaign.js"></script>
 <script>
 // Flyout 웹 가입 중간 페이지 (flyout.kr/<폴더>/). 폴더 이름 = 캠페인. 출처값(utm)을 붙여 flyout.fun/register 로 보낸다.
 // 앱 안 브라우저(네이버·인스타·페북·틱톡·카톡 등)는 구글이 구글 로그인을 막으므로(403 disallowed_useragent) 기본 브라우저로 넘긴다.
@@ -116,10 +117,21 @@
 
   // 메타가 광고 클릭 주소에 붙이는 fbclid 를 가입 페이지로 그대로 넘긴다 — 가입 페이지의 메타 픽셀이 이걸 쿠키(_fbc)로 남겨
   // 앱 안 브라우저 → 크롬·사파리로 넘어가 가입해도 광고 클릭과 가입을 잇는다(2026-10-06 메타 픽셀 추가)
-  var fbclid = String(q.get('fbclid') || '').replace(/[^A-Za-z0-9_\-]/g, '').slice(0, 500);
+  var defaults = { utm_source: source, utm_medium: medium, utm_campaign: campaign };
+  var incoming = new URLSearchParams(q);
+  if (conf?.social && !incoming.has('utm_source') && (app === 'instagram' || app === 'facebook')) incoming.set('utm_source', source);
+  var tags = window.FlyoutCampaign?.resolve(incoming, defaults, folder === 'join') || new URLSearchParams(defaults);
+  for (const [key, value] of Object.entries(defaults)) if (!tags.has(key)) tags.set(key, value);
+  source = tags.get('utm_source'); medium = tags.get('utm_medium'); campaign = tags.get('utm_campaign');
   function target(route) {
-    return SIGNUP + '?utm_source=' + encodeURIComponent(source) + '&utm_medium=' + encodeURIComponent(medium)
-      + '&utm_campaign=' + encodeURIComponent(campaign) + '&utm_content=' + route + (fbclid ? '&fbclid=' + fbclid : '');
+    var outgoing = new URLSearchParams(tags);
+    if (outgoing.has('utm_content')) outgoing.set('landing_route', route);
+    else outgoing.set('utm_content', route);
+    for (const key of ['fbclid', 'gclid', 'gbraid', 'wbraid']) {
+      const value = (q.get(key) || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 500);
+      if (value) outgoing.set(key, value);
+    }
+    return SIGNUP + '?' + outgoing;
   }
   var navs = [];
   function nav(url) { navs.push(url); try { location.href = url; } catch (e) {} }

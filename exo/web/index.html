@@ -35,9 +35,13 @@
   <p class="hint" id="hint" hidden>자동으로 열리지 않으면 위 버튼을 눌러 주세요.</p>
 </div>
 <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "f4fb1501470e436fb1efa565cb4e738c"}'></script>
+<script src="/assets/campaign.js"></script>
 <script>
 (function () {
   var target = 'https://flyout.fun/' + location.search;
+  var query = new URLSearchParams(location.search);
+  var tags = window.FlyoutCampaign?.resolve(query, {}, false);
+  if (!location.search && tags?.toString()) target = 'https://flyout.fun/?' + tags;
   document.getElementById('open').href = target;
   window.__exoweb = { target: target };
 

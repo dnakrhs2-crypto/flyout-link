@@ -36,6 +36,7 @@
   <p class="hint" id="hint" hidden>자동으로 열리지 않으면 위 버튼을 눌러 주세요.</p>
 </div>
 <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "f4fb1501470e436fb1efa565cb4e738c"}'></script>
+<script src="/assets/campaign.js"></script>
 <script>
 (function () {
   // 2026-11-20 아이폰·아이패드는 광고 출처값을 붙여 TestFlight 초대 신청 화면으로 보낸다.
@@ -53,12 +54,14 @@
   var ua = navigator.userAgent || '';
   var isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   var isAndroid = /Android/i.test(ua);
-  var referrer = encodeURIComponent('utm_source=' + source + '&utm_medium=smartlink&utm_campaign=' + campaign);
-  var playUrl = 'https://play.google.com/store/apps/details?id=' + PLAY_ID + '&referrer=' + referrer;
   var web = WEB[campaign] || { source: source, medium: 'smartlink' };
-  var iosUrl = IOS_APP + '?' + new URLSearchParams({
-    utm_source: web.source, utm_medium: web.medium, utm_campaign: campaign
-  }).toString();
+  var defaults = { utm_source: web.source, utm_medium: web.medium, utm_campaign: campaign };
+  var tags = window.FlyoutCampaign?.resolve(q, defaults, !last || last === 'app') || new URLSearchParams(defaults);
+  for (const [key, value] of Object.entries(defaults)) if (!tags.has(key)) tags.set(key, value);
+  campaign = tags.get('utm_campaign');
+  source = tags.get('utm_source');
+  var playUrl = 'https://play.google.com/store/apps/details?' + new URLSearchParams({ id: PLAY_ID, referrer: tags.toString() });
+  var iosUrl = IOS_APP + '?' + tags;
   document.getElementById('ios').href = iosUrl;
   document.getElementById('android').href = playUrl;
   window.__smartlink = { campaign: campaign, source: source, isIOS: isIOS, isAndroid: isAndroid, iosUrl: iosUrl, playUrl: playUrl };
