@@ -17,6 +17,10 @@
     return result;
   }
 
+  function paidMedium(value) {
+    return /^(?:paid(?:[_-]?(?:social|search|video|display))?|cpc|ppc|cpm|cpv|display|banner)$/i.test(value || '');
+  }
+
   function resolve(query, defaults, generalEntry = false) {
     const current = tags(query);
     const fresh = Boolean(current.toString()) || ['fbclid', 'gclid', 'gbraid', 'wbraid', 'tracker'].some(name => query.has(name));
@@ -26,7 +30,8 @@
         if (saved && Number.isFinite(saved.expires) && saved.expires > Date.now()) {
           if (generalEntry || saved.path === path) {
             const previous = tags(new URLSearchParams(saved.tags));
-            if (previous.has('utm_source') && previous.has('utm_campaign')) return previous;
+            const previousAd = saved.paid === true || paidMedium(previous.get('utm_medium')) || previous.get('utm_source') === 'exoclick';
+            if (previousAd && previous.has('utm_source') && previous.has('utm_campaign')) return previous;
           }
         } else if (saved) {
           localStorage.removeItem(key);
@@ -37,15 +42,18 @@
     for (const [name, value] of tags(new URLSearchParams(defaults))) {
       if (!current.has(name)) current.set(name, value);
     }
+    const outgoing = tags(current);
+    const isAd = paidMedium(outgoing.get('utm_medium')) || outgoing.get('utm_source') === 'exoclick'
+      || ['gclid', 'gbraid', 'wbraid'].some(name => query.has(name));
     try {
-      if (current.has('utm_source') && current.has('utm_campaign')) {
-        localStorage.setItem(key, JSON.stringify({ path, tags: current.toString(), expires: Date.now() + lifetime }));
-      } else if (fresh) {
+      if (isAd && outgoing.has('utm_source') && outgoing.has('utm_campaign')) {
+        localStorage.setItem(key, JSON.stringify({ path, tags: outgoing.toString(), paid: true, expires: Date.now() + lifetime }));
+      } else if (fresh || Object.keys(defaults).length) {
         localStorage.removeItem(key);
       }
     } catch { /* Keep the campaign on this navigation when storage is unavailable. */ }
-    return current;
+    return outgoing;
   }
 
-  window.FlyoutCampaign = { resolve };
+  window.FlyoutCampaign = { resolve, paidMedium };
 })();

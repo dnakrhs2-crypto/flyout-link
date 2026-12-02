@@ -279,7 +279,7 @@ dialog::backdrop{background:rgba(0,0,0,.82)}
   <p class="copy-status" id="copy-status" role="status"></p>
 </dialog>
 
-<script src="/assets/campaign.js"></script>
+<script src="/assets/campaign.js?v=2"></script>
 <script>
 'use strict';
 (() => {
@@ -311,7 +311,7 @@ dialog::backdrop{background:rgba(0,0,0,.82)}
   const campaign = clean(qs.get('utm_campaign')||qs.get('c'))||(preview?'test_creator_landing':'creator_landing');
   const adContent = clean(qs.get('utm_content'));
   const handoff = window.FlyoutCampaign?.resolve(qs, {utm_source:source, utm_medium:taggedMedium, utm_campaign:campaign}, true) || new URLSearchParams();
-  const handoffPaid = paidVisit || /^(paid_social|paidsocial|paid|cpc|ppc|cpm|display|paid_search|banner)$/i.test(handoff.get('utm_medium') || '');
+  const handoffPaid = paidVisit || window.FlyoutCampaign?.paidMedium?.(handoff.get('utm_medium'));
   if (handoffPaid && handoff.has('utm_source') && handoff.has('utm_campaign')) {
     const signup = new URL('https://flyout.fun/register');
     for (const [key, value] of handoff) signup.searchParams.set(key, value);
