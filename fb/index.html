@@ -119,6 +119,13 @@
   // 앱 안 브라우저 → 크롬·사파리로 넘어가 가입해도 광고 클릭과 가입을 잇는다(2026-10-06 메타 픽셀 추가)
   var defaults = { utm_source: source, utm_medium: medium, utm_campaign: campaign };
   var incoming = new URLSearchParams(q);
+  // 2026-12-03 gom 승인: 메타가 12/2 16시부터 광고 클릭 주소에 스스로 붙이는 꼬리표(utm_source=ig|fb, utm_medium=paid,
+  //   utm_campaign=캠페인 번호, utm_content=광고 번호, utm_term=세트 번호)는 버리고 이 페이지 꼬리표(instagram|facebook / paid_social / meta)를
+  //   쓴다 — 그대로 넘기면 사이트 광고 센터가 메타 광고 가입으로 못 센다. 우리가 정한 꼬리표(영상 광고의 meta / paid_social 등)는 그대로 넘긴다.
+  if (/^paid$/i.test(incoming.get('utm_medium') || '') && /^\d{6,}$/.test(incoming.get('utm_campaign') || '')
+      && /^(ig|fb|an|msg|th|threads)$/i.test(incoming.get('utm_source') || '')) {
+    ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'utm_id'].forEach(function (k) { incoming.delete(k); });
+  }
   if (conf?.social && !incoming.has('utm_source') && (incoming.has('s') || source !== conf.source)) incoming.set('utm_source', source);
   var tags = window.FlyoutCampaign?.resolve(incoming, defaults, folder === 'join') || new URLSearchParams(defaults);
   for (const [key, value] of Object.entries(defaults)) if (!tags.has(key)) tags.set(key, value);
