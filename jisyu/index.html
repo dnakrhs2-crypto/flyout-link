@@ -13,11 +13,18 @@
 // 지슈 크리에이터 페이지로 가는 중간 페이지(2026-12-04 핫썰 게시글 링크).
 // 방문을 GA4 에 남긴 뒤 받은 질의 문자열(utm 꼬리표)을 한 글자도 안 바꾸고 붙여 넘긴다.
 // flyout.fun 은 첫 화면에서 꼬리표를 저장해 가입 귀속에 쓴다(로그인 화면으로 넘어가면 GA4 쪽 꼬리표는 사라져서 여기서 센다).
-// 다른 크리에이터: 이 폴더를 복사하고 아래 STREAMER 값과 noscript 링크의 id(같은 값 2곳)를 바꾼다.
+// 다른 크리에이터: 이 폴더를 복사하고 아래 STREAMER 값과 noscript 링크의 id(같은 값 2곳), DEFAULT_UTM 의 캠페인 이름을 바꾼다.
 (function () {
   var STREAMER = 'c32267f0-6c03-401c-b2a4-78cc2b378186';
   var ID = 'G-L7RKHVKS28';
-  var target = 'https://flyout.fun/streamer/' + STREAMER + location.search;
+  // 꼬리표 없이 들어오면(짧은 주소 flyout.kr/jisyu) 이 게시글 꼬리표를 붙이고, 주소창도 바꿔 GA4 기록에 같이 실리게 한다.
+  var DEFAULT_UTM = 'utm_source=hotssul&utm_medium=cpc&utm_campaign=hotssul_post_jisyu';
+  var query = location.search;
+  if (!/[?&]utm_source=/.test(query)) {
+    query = (query ? query + '&' : '?') + DEFAULT_UTM;
+    try { history.replaceState(null, '', location.pathname + query + location.hash); } catch (e) {}
+  }
+  var target = 'https://flyout.fun/streamer/' + STREAMER + query;
   var done = false;
   function go() {
     if (done) return;
