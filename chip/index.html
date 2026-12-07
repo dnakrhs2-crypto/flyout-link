@@ -23,6 +23,7 @@
   --acc-top:#7657ec;--acc-bot:#5f40d6;--depth-accent:inset 0 1px 0 #ffffff47,inset 0 -1px 0 #0000001a,0 1px 2px #32198c4d,0 8px 18px -8px #6a4be08c;
   --overlay:#fffffff5;--depth-floating:0 0 0 1px #0000000d,0 2px 6px #0000000f,0 10px 28px #0000001f;
   --danger:#d12a1e;--danger-tint:#d12a1e14;
+  --sel-top:#2b2a31;--sel-bot:#111015;--sel-fg:#fff;--depth-selected:inset 0 1px 0 #ffffff24,0 1px 2px #0000004d,0 4px 10px #0000001f;
 }
 @media (prefers-color-scheme:dark){:root{
   --canvas:#0c0b10;--surface:#17161d;--sheet:#17161d;--pill:#26252d;
@@ -34,6 +35,7 @@
   --acc-top:#c6b2ff;--acc-bot:#a98cf8;--depth-accent:inset 0 1px 0 #ffffff80,inset 0 -1px 0 #0000001f,0 1px 2px #00000080,0 8px 20px -8px #b79dff59;
   --overlay:#18171ef0;--depth-floating:0 0 0 1px #ffffff1a,inset 0 1px 0 #ffffff1f,0 2px 8px #00000059,0 12px 32px #0000008c;
   --danger:#ff6961;--danger-tint:#ff696124;
+  --sel-top:#fff;--sel-bot:#e7e6ee;--sel-fg:#0c0b10;--depth-selected:inset 0 1px 0 #ffffffe6,0 1px 2px #00000080,0 4px 10px #0000004d;
 }}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
@@ -41,16 +43,19 @@ body{margin:0;min-height:100dvh;background:var(--canvas);color:var(--text);font-
 button,input{font:inherit;color:inherit}
 .vh{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 
-/* 위 줄: 모든 칩 문구 + 화면 추가 */
+/* 위 줄: 모든 칩 문구 + 기존 칩 + 화면 추가 */
 .bar{position:sticky;top:0;z-index:2;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;background:var(--canvas);background:color-mix(in srgb,var(--canvas) 88%,transparent);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:0 1px 0 var(--border)}
 .bar-in{max-width:1100px;margin:0 auto}
 .lbl{display:block;margin:0 0 8px;font-size:13px;line-height:18px;color:var(--text3)}
-.bar-row{display:flex;gap:8px;align-items:center}
+.bar-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.bar-row>.input{flex:1 1 96px}
+.bar-btns{display:flex;gap:8px;margin-left:auto}
 .input{flex:1;min-width:0;width:100%;height:44px;padding:0 16px;border:0;border-radius:12px;background:var(--well);box-shadow:var(--depth-well);color:var(--text);font-size:15px;line-height:20px;transition:box-shadow .15s cubic-bezier(.2,0,0,1)}
 .input::placeholder{color:var(--text3);opacity:1}
 .input:focus{outline:none;box-shadow:inset 0 0 0 1.5px var(--accent),var(--depth-well)}
-.msg{margin:8px 0 0;font-size:13px;line-height:18px;color:var(--danger)}
-.msg:empty{margin:0}
+/* 알림은 위 줄 밑에 떠서 화면을 밀지 않는다(칩을 고르는 중에 그림이 움직이지 않게) */
+.msg{position:absolute;left:50%;top:calc(100% + 8px);transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);margin:0;padding:8px 14px;border-radius:12px;background:var(--overlay);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:var(--depth-floating);font-size:13px;line-height:18px;color:var(--danger);pointer-events:none}
+.msg:empty{display:none}
 
 /* 단추 = Flyout depth-control / depth-accent, 알약 */
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border:0;border-radius:999px;font-size:15px;line-height:20px;font-weight:600;white-space:nowrap;cursor:pointer;user-select:none;-webkit-user-select:none;transition:transform .2s cubic-bezier(.2,0,0,1),background-color .2s,color .2s}
@@ -60,15 +65,37 @@ button,input{font:inherit;color:inherit}
 .btn-acc{color:var(--accent-fg);background-color:var(--acc-bot);background-image:linear-gradient(180deg,var(--acc-top),var(--acc-bot));box-shadow:var(--depth-accent)}
 .btn-del{color:var(--danger)}
 .btn-del.armed{background:var(--danger-tint);box-shadow:inset 0 0 0 1.5px var(--danger)}
+/* 켜 둔 단추(기존 칩 고르는 중) = Flyout depth-selected */
+.btn-ctl[aria-pressed=true]{color:var(--sel-fg);background-color:var(--sel-bot);background-image:linear-gradient(180deg,var(--sel-top),var(--sel-bot));box-shadow:var(--depth-selected)}
 .btn:focus-visible,.vh:focus-visible+.btn,.seg button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
 /* 화면 목록 */
 .list{max-width:1100px;margin:0 auto;padding:16px 16px calc(32px + env(safe-area-inset-bottom));display:grid;gap:28px;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));align-items:start}
 body.sheet-open .list{padding-bottom:calc(var(--sheet-h,300px) + 24px)}
+/* 큰 글씨라 위 줄과 판 사이에 고른 칩이 들어갈 자리가 없으면, 판이 열린 동안만 위 줄을 위에 붙여 두지 않는다 */
+body.bar-free .bar{position:relative}
 .scr{display:grid;gap:12px;min-width:0;scroll-margin-top:calc(var(--bar-h,96px) + 8px)}
 .frame{position:relative;container-type:inline-size;border-radius:12px;overflow:hidden;background:var(--surface);box-shadow:0 0 0 1px var(--border);touch-action:pan-y pinch-zoom;cursor:crosshair}
 .frame>img{display:block;width:100%;height:auto;pointer-events:none;user-select:none;-webkit-user-select:none;-webkit-user-drag:none}
-.layer{position:absolute;inset:0}
+.layer,.covers,.edits{position:absolute;inset:0;pointer-events:none}
+.edits{z-index:0}  /* 고친 칩끼리의 겹침 순서(z-index)를 이 층 안에 가둔다: 새 칩(.layer)은 늘 위 */
+.layer .chip{pointer-events:auto}
+
+/* 기존 칩(캡처에 있던 칩): 원래 자리는 배경으로 가리고(.covers) 고친 칩을 그 위에(.xchip) */
+.covers canvas{position:absolute;display:block}
+.xchip{position:absolute;display:block;transform:translate(-50%,-50%);pointer-events:auto;cursor:grab;touch-action:pinch-zoom;user-select:none;-webkit-user-select:none}
+.xchip:active{cursor:grabbing}
+.xchip::after{content:"";position:absolute;inset:-10px -6px;border-radius:inherit}
+.xchip canvas{position:absolute;display:block;pointer-events:none}
+.xchip.is-sel,.xchip:focus-visible{outline:2px solid var(--c-accent,var(--accent));outline-offset:3px}
+/* 지운 칩: 원래 자리는 배경만 보이고, 고른 동안만 점선으로 자리를 보여 준다 */
+.xchip.is-hidden{pointer-events:none}
+.xchip.is-hidden canvas{visibility:hidden}
+.xchip.is-hidden.is-sel{outline-style:dashed}
+/* 기존 칩 고르는 중: 그림 위를 누르거나 옆으로 끌어서 감싸 고른다(세로로 쓸면 그대로 스크롤) */
+body.picking .frame{box-shadow:0 0 0 2px var(--accent)}
+body.picking .layer .chip,body.picking .edits .xchip{pointer-events:none}
+.pickbox{position:absolute;border:2px dashed var(--c-accent,var(--accent));border-radius:8px;background:color-mix(in srgb,var(--c-accent,var(--accent)) 12%,transparent);pointer-events:none}
 .acts{display:flex;flex-wrap:wrap;gap:8px}
 .acts .btn-del{margin-left:auto;min-width:6em}
 .acts [data-act=share]{display:none}
@@ -87,6 +114,8 @@ body[data-share] .acts [data-act=share]{display:inline-flex}
 /* 칩 설정 판 */
 .sheet{position:fixed;left:0;right:0;bottom:0;z-index:3;max-width:520px;max-height:70dvh;overflow-y:auto;overscroll-behavior:contain;margin:0 auto;padding:16px 16px calc(16px + env(safe-area-inset-bottom));display:grid;grid-template-columns:minmax(0,1fr);gap:16px;background:var(--overlay);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-radius:16px 16px 0 0;box-shadow:var(--depth-floating)}
 .sheet[hidden]{display:none}
+.g{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.g[hidden]{display:none}
 .swatch{--u:1px;display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:14px;border-radius:12px;background:var(--c-canvas);box-shadow:inset 0 0 0 1px var(--border)}
 .swatch .chip{position:relative;transform:none;cursor:pointer}
 .swatch .chip[aria-pressed=true]{outline:2px solid var(--c-accent,var(--accent));outline-offset:3px}
@@ -96,6 +125,7 @@ body[data-share] .acts [data-act=share]{display:inline-flex}
 input[type=range]{width:100%;height:40px;margin:0;accent-color:var(--accent);cursor:pointer}
 .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .row-end{display:flex;gap:8px;margin-left:auto}
+#eHide{min-width:6.5em}                          /* '지우기'↔'되살리기'로 바뀌어도 폭이 그대로(줄이 꺾이지 않게) */
 .seg{flex:1 0 auto;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:4px;border-radius:999px;background:var(--pill)}
 .seg button{min-height:40px;padding:0 12px;border:0;border-radius:999px;background:transparent;color:var(--text2);font-size:15px;line-height:20px;font-weight:600;white-space:nowrap;cursor:pointer;transition:background-color .2s,color .2s}
 .seg button[aria-pressed=true]{color:var(--text);background-color:var(--ctl-bot);background-image:linear-gradient(180deg,var(--ctl-top),var(--ctl-bot));box-shadow:var(--depth-control)}
@@ -112,8 +142,11 @@ input[type=range]{width:100%;height:40px;margin:0;accent-color:var(--accent);cur
     <label class="lbl" for="all">모든 칩</label>
     <div class="bar-row">
       <input id="all" class="input" type="text" value="문구" autocomplete="off" enterkeyhint="done" spellcheck="false">
-      <input id="file" class="vh" type="file" accept="image/*" multiple aria-label="화면 추가">
-      <label class="btn btn-acc" for="file">화면 추가</label>
+      <div class="bar-btns">
+        <button id="pick" type="button" class="btn btn-ctl" aria-pressed="false">기존 칩</button>
+        <input id="file" class="vh" type="file" accept="image/*" multiple aria-label="화면 추가">
+        <label class="btn btn-acc" for="file">화면 추가</label>
+      </div>
     </div>
     <p id="msg" class="msg" role="status" aria-live="polite"></p>
   </div>
@@ -124,6 +157,7 @@ input[type=range]{width:100%;height:40px;margin:0;accent-color:var(--accent);cur
 </main>
 
 <div id="sheet" class="sheet" role="dialog" aria-label="칩 설정" hidden>
+ <div id="gChip" class="g">
   <div id="swatch" class="swatch" role="group" aria-label="모양"></div>
   <div>
     <label class="lbl" for="one">이 칩만</label>
@@ -144,8 +178,2595 @@ input[type=range]{width:100%;height:40px;margin:0;accent-color:var(--accent);cur
       <button id="done" type="button" class="btn btn-ctl">완료</button>
     </div>
   </div>
+ </div>
+ <div id="gEdit" class="g" hidden>
+  <div class="size">
+    <label class="lbl" for="eLen">길이</label>
+    <input id="eLen" type="range" min="100" max="300" step="1" value="100">
+    <output id="eLenOut" for="eLen">100%</output>
+  </div>
+  <div class="size">
+    <label class="lbl" for="eSize">크기</label>
+    <input id="eSize" type="range" min="50" max="200" step="1" value="100">
+    <output id="eSizeOut" for="eSize">100%</output>
+  </div>
+  <div class="row">
+    <button id="eReset" type="button" class="btn btn-ctl">원래대로</button>
+    <div class="row-end">
+      <button id="eHide" type="button" class="btn btn-ctl btn-del">지우기</button>
+      <button id="eDone" type="button" class="btn btn-ctl">완료</button>
+    </div>
+  </div>
+ </div>
 </div>
 
+<script>/* All rectangles use source-image pixels and exclusive right/bottom edges. */
+(() => {
+  'use strict';
+
+  const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
+  const endX = b => b.x + b.w;
+  const endY = b => b.y + b.h;
+  const offset = (im, x, y) => 4 * (y * im.width + x);
+  const difference = (a, i, j) => Math.max(Math.abs(a[i] - a[j]),
+    Math.abs(a[i + 1] - a[j + 1]), Math.abs(a[i + 2] - a[j + 2]));
+  const distance = (a, i, c) => Math.max(Math.abs(a[i] - c[0]),
+    Math.abs(a[i + 1] - c[1]), Math.abs(a[i + 2] - c[2]));
+
+  function clipped(im, x, y, right, bottom) {
+    x = clamp(Math.round(x), 0, im.width);
+    y = clamp(Math.round(y), 0, im.height);
+    return {x, y, w: clamp(Math.round(right), x, im.width) - x,
+      h: clamp(Math.round(bottom), y, im.height) - y};
+  }
+
+  function median(values) {
+    values.sort((a, b) => a - b);
+    return values[values.length >> 1];
+  }
+
+  // A weak antialiased pixel belongs to a stroke when its neighbours support
+  // it. Isolated, high-contrast punctuation and solid low-contrast ink survive.
+  function strokeAt(signal, i, stride, weak, strong) {
+    const value = signal[i];
+    if (value <= weak) return false;
+    if (value > 2*strong) return true;
+    let cores = 0, filled = 0;
+    for (let dy = -stride; dy <= stride; dy += stride) {
+      for (let dx = -1; dx <= 1; dx++) {
+        const v = signal[i+dy+dx];
+        if (v > strong) cores++;
+        if (v > weak) filled++;
+      }
+    }
+    return cores >= 2 || (filled >= 7 && value > 1.5*weak);
+  }
+
+  function rowColor(im, y, left, right, samples, alpha = false) {
+    const channels = alpha ? [[], [], [], []] : [[], [], []];
+    const count = Math.min(samples, right - left);
+    for (let n = 0; n < count; n++) {
+      const x = left + Math.floor((n + 0.5) * (right - left) / count);
+      const i = offset(im, x, y);
+      for (let c = 0; c < channels.length; c++) channels[c].push(im.data[i + c]);
+    }
+    return channels.map(median);
+  }
+
+  // A straight part of a rim has the same pair of colours at several x's.
+  // Sample x sparsely, but visit every y to retain single-pixel outlines.
+  // `inside` is a y inside the wanted chip: a rim above it has the chip fill
+  // below, a rim below it has the fill above. The fill side must stay even
+  // along the rim. The outer side may follow a photo, a gradient or a
+  // neighbour's glow, so it does not break the rim on its own.
+  function horizontalEdges(im, area, dp, tap, inside, chromaNoise=false) {
+    const a = im.data, pitch = 4 * im.width;
+    const along=(i,j)=>chromaNoise ?
+      Math.abs(0.299*(a[i]-a[j])+0.587*(a[i+1]-a[j+1])+0.114*(a[i+2]-a[j+2])) : difference(a,i,j);
+    const stride = Math.max(1, Math.round(dp * 1.45));
+    const first = Math.ceil(area.x / stride) * stride;
+    const last = endX(area), edges = [];
+    const minRun = Math.max(4, 5 * dp);
+    // A rim kept across a jump on its outer side must be longer: inside a
+    // photo, short smooth patches next to texture also pass the test above.
+    const looseRun = Math.max(minRun, 12 * dp);
+    for (let y = Math.max(2, area.y); y < Math.min(im.height - 1, endY(area)); y++) {
+      const oriented = Number.isFinite(inside) && y !== inside;
+      const fill = y < inside ? pitch : -2 * pitch, outer = y < inside ? -2 * pitch : pitch;
+      let start = -1, ref = 0, prev = 0, sum = 0, loose = false;
+      for (let x = first, i = offset(im, first, y); x < last + stride; x += stride, i += 4 * stride) {
+        const above = i - 2 * pitch, below = i + pitch;
+        const delta = x < last ? difference(a, above, below) : 0;
+        // Break the rim when its fill side jumps between neighbouring samples,
+        // or when both sides leave their start colours. Without a known
+        // inside, either side leaving its start colour breaks it.
+        if (start >= 0 && (delta < 4 || (oriented ?
+            along(prev + fill, i + fill) > 6 ||
+              (along(ref + fill, i + fill) > 6 && along(ref + outer, i + outer) > 6) :
+            difference(a, ref - 2 * pitch, above) > 6 || difference(a, ref + pitch, below) > 6))) {
+          const length = x - start;
+          if (length >= (loose ? looseRun : minRun) && (!tap || (tap.x >= start - 48 * dp && tap.x <= x + 48 * dp))) {
+            edges.push({l: start, r: Math.min(x, last), y, strength: sum * stride / length});
+          }
+          start = -1;
+        }
+        if (delta >= 4) {
+          if (start < 0) { start = x; ref = i; sum = 0; loose = false; }
+          else if (oriented && difference(a, prev + outer, i + outer) > 6) loose = true;
+          prev = i;
+          sum += difference(a, i - pitch, i) + delta * 0.35;
+        }
+      }
+    }
+    return edges;
+  }
+
+  // Locate the outside-to-fill transition. Several nearby rows vote so JPEG
+  // ringing or a single bright pixel cannot displace a nearly vertical side.
+  function side(im, lo, hi, y, spread, dir, fill, dp, candidates) {
+    const a = im.data, depth = Math.max(2, Math.round(dp * 1.6));
+    lo = Math.max(dir > 0 ? 2 : depth + 1, Math.ceil(lo));
+    hi = Math.min(im.width - (dir > 0 ? depth + 1 : 2), Math.floor(hi));
+    let best = -1, peak = 0, first = -1;
+    for (let x = dir > 0 ? lo : hi; x >= lo && x <= hi; x += dir) {
+      if (first >= 0 && (x - first) * dir > depth) {
+        if (!candidates) break;
+        candidates.push(best);
+        first = best = -1;
+        peak = 0;
+      }
+      let score = 0, inside = 0;
+      for (let j = -1; j <= 1; j++) {
+        const i = offset(im, x - (dir < 0 ? 1 : 0), y + j * spread);
+        const step = dir * 4;
+        const inner = distance(a, i + step, fill);
+        const outer = distance(a, i - 2 * step, fill);
+        inside += distance(a, i + depth * step, fill);
+        score += outer - inner + 0.65 * (distance(a, i - step, fill) - distance(a, i, fill));
+      }
+      if (score < 9 || inside > 3 * 6 + 0.12 * score) continue;
+      if (first < 0) first = x;
+      if (score > peak) { peak = score; best = x; }
+    }
+    if (candidates && best >= 0) candidates.push(best);
+    return best;
+  }
+
+  // A one-dp perimeter can have a stronger outer edge than the edge of the
+  // fill itself. Walk out from the flat interior to the half-coverage pixel.
+  function fillBoundary(im, pos, cross, dir, vertical, fill, dp) {
+    const extent = vertical ? im.height : im.width;
+    const reach = Math.min(pos - 1, extent - pos - 1, Math.max(3, Math.round(1.65 * dp)));
+    if (reach < 2) return pos;
+    const step = dir * (vertical ? 4 * im.width : 4);
+    const base = (vertical ? offset(im, cross, pos) : offset(im, pos, cross)) + (dir < 0 ? step : 0);
+    const along = vertical ? 4 : 4 * im.width;
+    const exterior = base - reach * step, pixels = im.data;
+    // Follow the observed fill-to-exterior colour change. A JPEG chroma
+    // excursion in one channel alone should not move the body into its rim.
+    const inner = base+reach*step;
+    const local = fill.map((v,c) => {
+      const actual = median([pixels[inner-along+c],pixels[inner+c],pixels[inner+along+c]]);
+      return Math.abs(actual-v) <= 6 ? actual : v;
+    });
+    const change = local.map((v,c) =>
+      (pixels[exterior-along+c]+pixels[exterior+c]+pixels[exterior+along+c])/3-v);
+    // In a nested pill the sample beyond the wall can already be on the page.
+    // Use the first sustained change into the intervening fill if its contrast
+    // is reversed. Otherwise a bright track lip becomes part of a dark badge.
+    if (!vertical) {
+      const vector = d => local.map((v,k) => {
+        const i = base+d*step+k;
+        return (pixels[i-along]+pixels[i]+pixels[i+along])/3-v;
+      });
+      for (let d = reach-1; d > -reach; d--) {
+        const a = vector(d), b = vector(d-1);
+        if (Math.max(...a.map(Math.abs)) < 8 || Math.max(...b.map(Math.abs)) < 8) continue;
+        if (a.some((v,k) => v*change[k] < -32 && v*b[k] > 48)) {
+          const level = Math.max(...b.map(Math.abs));
+          return pos+dir*(d+(Math.max(...a.map(Math.abs)) >= level/2 ? 1 : 0));
+        }
+        break;
+      }
+    }
+    const norm = Math.max(1,change.reduce((s,v) => s+Math.abs(v),0));
+    const threshold = clamp(0.05*Math.max(...change.map(Math.abs)),3.5,12);
+    const towardOutside = i => {
+      const r=pixels[i]-local[0], g=pixels[i+1]-local[1], b=pixels[i+2]-local[2];
+      return Math.max((r*change[0]+g*change[1]+b*change[2])/norm,
+        0.65*r*Math.sign(change[0]),0.65*g*Math.sign(change[1]),0.65*b*Math.sign(change[2]),0);
+    };
+    const err = d => {
+      const i = base + d * step;
+      return (towardOutside(i - along) + towardOutside(i) + towardOutside(i + along)) / 3;
+    };
+    let prev = err(reach);
+    if (prev > threshold) return pos;
+    for (let d = reach - 1; d >= -reach; d--) {
+      const cur = err(d);
+      if (cur > threshold && cur > prev + 1.5) {
+        let outer = d, level = cur;
+        while (outer > -reach && err(outer - 1) > level + 1.5) level = err(--outer);
+        while (d > outer && err(d) < 0.5 * level) d--;
+        return pos + dir * (d + 1);
+      }
+      prev = cur;
+    }
+    return pos;
+  }
+
+  function fit(im, t, b, dp, tap, box, retry) {
+    const h = b.y - t.y, l = Math.max(t.l, b.l), r = Math.min(t.r, b.r);
+    const mid = Math.floor((t.y + b.y) / 2);
+    const near = Math.max(2, Math.round(0.12 * h));
+    const yt = t.y + near, yb = b.y - near - 1;
+    const top = rowColor(im, yt, l, r, 21), bot = rowColor(im, yb, l, r, 21);
+    const fillAt = y => top.map((v, c) => v + (bot[c] - v) * (y - yt) / (yb - yt));
+    const limit = 0.68 * h + dp, slack = 2.5 * dp;
+    const l0 = Math.min(t.l, b.l), r0 = Math.max(t.r, b.r);
+    const fill = fillAt(mid), spread = Math.max(1, Math.round(0.034 * h));
+    const evaluate = (xl,xr) => {
+      if (xl < 0 || xr < 0) return null;
+      const left = fillBoundary(im,xl,mid,1,false,fill,dp);
+      const right = fillBoundary(im,xr,mid,-1,false,fill,dp);
+      return fitWalls(im,t,b,left,right,fillAt,dp,tap,box);
+    };
+    if (!retry) return evaluate(side(im,l0-limit,l0+slack,mid,spread,1,fill,dp),
+      side(im,r0-slack,r0+limit,mid,spread,-1,fill,dp));
+    const lefts = [], rights = [];
+    side(im, l0 - limit, l0 + slack, mid, spread, 1, fill, dp, lefts);
+    side(im, r0 - slack, r0 + limit, mid, spread, -1, fill, dp, rights);
+    // The tips lie outside the straight portions of both rims. A nearby
+    // button may contribute a stronger transition on the same scanline.
+    const rank = (xs, tip) => {
+      if (xs.length < 3) return;
+      const outer = xs.shift();
+      xs.sort((a, b) => Math.abs(a - tip) - Math.abs(b - tip));
+      xs.unshift(outer);
+    };
+    rank(lefts, l0 - 0.37 * h);
+    rank(rights, r0 + 0.37 * h);
+    for (const xl of lefts) for (const xr of rights) {
+      if (xl === lefts[0] && xr === rights[0]) continue;
+      const hit = evaluate(xl,xr);
+      if (hit) return hit;
+    }
+    return null;
+  }
+
+  function fitWalls(im, t, b, left, right, fillAt, dp, tap, box) {
+    const h = b.y - t.y, l = Math.max(t.l, b.l), r = Math.min(t.r, b.r);
+    const mid = Math.floor((t.y + b.y) / 2), near = Math.max(2, Math.round(0.12 * h));
+    const yt = t.y + near, yb = b.y - near - 1;
+    const limit = 0.68 * h + dp, slack = 2.5 * dp;
+    const w = right - left;
+    if (w < 0.9 * h || w > dp * 380) return null;
+    if (tap && (tap.x < left || tap.x >= right)) return null;
+    if (box && (left < box.x || right > endX(box))) return null;
+
+    // Text can interrupt the middle rows. The shoulders above and below it
+    // must still be a continuous fill, and the centre must support that fill.
+    let votes = 0;
+    for (const y of [yt, mid - near, mid, mid + near, yb]) {
+      const c = fillAt(y);
+      const depth = Math.min(y + 0.5 - t.y, b.y - y - 0.5);
+      const margin = Math.ceil(h/2 - Math.sqrt(depth * (h-depth)) + dp);
+      let matches = 0;
+      for (let j = 0; j < 23; j++) {
+        const x = left + margin + Math.floor((j + 0.5) * (w - 2 * margin) / 23);
+        // JPEG ringing around bright lettering on a dark fill reaches about 10.
+        if (distance(im.data, offset(im, x, y), c) <= 10) matches++;
+      }
+      if ((y === yt || y === yb) && matches < 19) return null;
+      votes += matches;
+    }
+    if (votes < 73) return null;
+
+    const inset = Math.max(2, Math.round(0.065 * h));
+    const radii = [];
+    for (const y of [t.y + inset, b.y - inset - 1]) {
+      const c = fillAt(y);
+      const xl = side(im, left - slack, left + limit, y, 0, 1, c, dp);
+      const xr = side(im, right - limit, right + slack, y, 0, -1, c, dp);
+      if (xl < 0 || xr < 0 || xl < left - dp || xr > right + dp || xl >= xr) return null;
+      for (const dx of [xl - left, right - xr]) {
+        // Invert dx = R - sqrt(2*R*dy - dy*dy) for each corner.
+        const d = Math.max(0, dx), dy = inset + 0.5;
+        radii.push(d > 0 ? d + dy + Math.sqrt(2 * d * dy) : 0);
+      }
+    }
+    const radius = radii.reduce((s, v) => s + Math.min(h / 2, v), 0) / 4;
+    if (radius < 0.075 * h || radii.some(v => v > 0.73 * h + dp)) return null;
+    // The observed straight rims must reach both rounded ends. Short lines
+    // in a photograph (or a character) cannot account for an entire button.
+    for (const [line, a, z] of [[t,radii[0],radii[1]], [b,radii[2],radii[3]]]) {
+      const tolerance = Math.max(dp * 3, h * 0.12);
+      if (line.l > left + Math.min(a, h/2) + tolerance ||
+          line.r < right - Math.min(z, h/2) - tolerance) return null;
+    }
+    // Follow both side walls between the shoulders and the middle. Gradual
+    // shading in a photo sometimes supplies four isolated edges, but it
+    // seldom supplies two continuous arcs with a flat fill on their inside.
+    for (const dir of [1, -1]) {
+      let supported = 0;
+      const tolerance = Math.max(2 * dp, 0.055 * h);
+      for (const fraction of [0.17, 0.30, 0.42, 0.58, 0.70, 0.83]) {
+        const y = t.y + Math.floor(fraction * h);
+        const dy = Math.min(y + 0.5 - t.y, b.y - y - 0.5);
+        const rad = Math.min(h/2, radii[(y < mid ? 0 : 2) + (dir < 0 ? 1 : 0)]);
+        const dx = dy < rad ? rad - Math.sqrt(dy * (2 * rad - dy)) : 0;
+        const pos = dir > 0 ? left + dx : right - dx;
+        if (side(im, pos - tolerance, pos + tolerance, y, 0, dir, fillAt(y), dp) >= 0) supported++;
+      }
+      if (supported < 5) return null;
+    }
+    if (tap) {
+      const upper = tap.y < mid, atLeft = tap.x < (left + right) / 2;
+      const rad = Math.min(h / 2, radii[(upper ? 0 : 2) + (atLeft ? 0 : 1)]);
+      const dx = Math.max(0, rad - (atLeft ? tap.x + 0.5 - left : right - tap.x - 0.5));
+      const dy = Math.max(0, rad - (upper ? tap.y + 0.5 - t.y : b.y - tap.y - 0.5));
+      if (dx * dx + dy * dy > (rad + 0.5) ** 2) return null;
+    }
+    const bottom = fillBoundary(im, b.y, (l + r) >> 1, -1, true, fillAt(b.y - 1), dp);
+    if ((tap && tap.y >= bottom) || (box && bottom > endY(box))) return null;
+    const chip = {x: left, y: t.y, w, h: bottom - t.y};
+    const alignment = (r - l) / (Math.max(t.r, b.r) - Math.min(t.l, b.l));
+    const score = Math.log1p(t.strength) + Math.log1p(b.strength) + alignment + votes / 115;
+    return {chip, r: Math.round(Math.min(radius, chip.h / 2, w / 2)), score};
+  }
+
+  // Read paint across the straight shoulders, where neither lettering nor
+  // the curvature of a tip can masquerade as an outline. Distance zero is
+  // the first sample outside the fitted fill, not necessarily outside its rim.
+  function colourProfile(im,c,dp) {
+    const depth=Math.ceil(4*dp), far=Math.ceil(7*dp);
+    const spread=v=>Math.max(...v)-Math.min(...v);
+    const sides=[];
+    for (const [vertical,dir] of [[false,-1],[false,1],[true,-1],[true,1]]) {
+      const edge=vertical?(dir<0?c.y:endY(c)):(dir<0?c.x:endX(c));
+      const samples=[];
+      for (let d=-depth; d<=far; d++) {
+        const pos=dir<0?edge-1-d:edge+d;
+        if (pos<0 || pos>=(vertical?im.height:im.width)) return null;
+        const channels=[[],[],[]];
+        for (let n=-3; n<=3; n++) {
+          const x=vertical?c.x+Math.floor(c.w/2+n*Math.max(0,c.w-c.h)*0.055):pos;
+          const y=vertical?pos:c.y+Math.floor(c.h*(0.5+n*0.012));
+          const i=offset(im,x,y);
+          for (let k=0;k<3;k++) channels[k].push(im.data[i+k]);
+        }
+        samples.push(channels.map(median));
+      }
+      const outside=samples[samples.length-1];
+      const inside=samples[depth-Math.min(depth,Math.max(3,Math.round(0.12*c.h)))];
+      const chroma=v=>spread(v.map((a,k)=>a-outside[k]));
+      let ridge=inside, extension=0;
+      for (let d=-Math.ceil(2*dp); d<=Math.ceil(2*dp); d++) {
+        const paint=samples[depth+d];
+        if (chroma(paint)>chroma(ridge)) ridge=paint;
+      }
+      for (let d=1; d<=Math.ceil(2.5*dp); d++) {
+        const before=samples[depth+d-1], after=samples[depth+d];
+        if (chroma(before)<35) continue;
+        const change=Math.max(...before.map((v,k)=>Math.abs(v-after[k])));
+        const toward=before.reduce((s,v,k)=>s+(v-after[k])*(v-outside[k]),0);
+        if (change>=24 && toward>change*change*0.65 && chroma(after)<0.70*chroma(before)) extension=d;
+      }
+      sides.push({inside,ridge,extension,body:chroma(inside),stroke:chroma(ridge)-chroma(inside)});
+    }
+    const [top,bottom]=sides.slice(2);
+    const stroke=[top,bottom].every(s=>s.stroke>=28 && spread(s.ridge)>=45) &&
+      distance(top.ridge,0,bottom.ridge)<38;
+    if (!stroke && !(top.body>=44 && bottom.body>=44)) return null;
+    const paint=top.inside.map((v,k)=>Math.round((v+bottom.inside[k])/2));
+    return {sides,paint,stroke:stroke && top.ridge.map((v,k)=>(v+bottom.ridge[k])/2)};
+  }
+
+  function paintedBounds(im,chip,dp) {
+    const paint=colourProfile(im,chip,dp);
+    if (!paint) return chip;
+    const [l,r,t,b]=paint.sides.map(s=>s.extension);
+    return {x:chip.x-l,y:chip.y-t,w:chip.w+l+r,h:chip.h+t+b};
+  }
+
+  function detection(im, chip, r, dp) {
+    chip=paintedBounds(im,chip,dp);
+    const reach = Math.ceil(Math.max(20*dp, chip.h*0.55));
+    const bg = background(im, Math.max(0, chip.y-reach), Math.min(im.height,endY(chip)+reach), dp, chip, r, false);
+    const stable = Math.max(2, Math.ceil(2*dp)), rgb = [0,0,0];
+    function tail(vertical, dir) {
+      const edge = vertical ? (dir < 0 ? chip.y : endY(chip)) : (dir < 0 ? chip.x : endX(chip));
+      const n = Math.min(reach, dir < 0 ? edge : (vertical ? im.height : im.width) - edge);
+      const probe = (j, normal) => vertical ?
+        [chip.x + Math.floor(chip.w*(0.5 + j*0.045)), normal] :
+        [normal, chip.y + Math.floor(chip.h*(0.5 + j*0.025))];
+      // The fill a little inside this edge, measured from the background.
+      const depth = Math.min(Math.round(3*dp), ((vertical ? chip.h : chip.w) >> 1) - 1);
+      const inner = dir < 0 ? edge+depth : edge-1-depth, fill = [[],[],[]];
+      for (let j = -3; j <= 3; j++) {
+        const [x,y] = probe(j, inner), i = offset(im,x,y);
+        bg(x,y,rgb);
+        for (let c = 0; c < 3; c++) fill[c].push(im.data[i+c]-rgb[c]);
+      }
+      const f = fill.map(median), ff = f[0]*f[0]+f[1]*f[1]+f[2]*f[2];
+      // A grey or black fill casts grey shadows, which the colour test cannot
+      // tell from a neighbour's. Only a tinted fill has a recognisable glow.
+      const strongest = Math.max(...f.map(Math.abs));
+      const coloured = strongest >= 48 && Math.max(...f) - Math.min(...f) >= 0.25*strongest;
+      // The chip's own glow is its fill colour, dimmed over the background.
+      function glowing(v, e) {
+        if (!coloured || e < 6) return false;
+        const t = (v[0]*f[0]+v[1]*f[1]+v[2]*f[2]) / ff;
+        if (t <= 0.02 || t >= 0.6) return false;
+        let off = 0;
+        for (let c = 0; c < 3; c++) off = Math.max(off, Math.abs(v[c]-t*f[c]));
+        return off <= Math.max(3, 0.15*e);
+      }
+      let quiet = 0, low = Infinity, valley = 0, lastLow = 0, rising = 0, glowed = false;
+      for (let d = 0; d < n; d++) {
+        const normal = dir < 0 ? edge-1-d : edge+d;
+        const errors = [], tint = [[],[],[]];
+        for (let j = -3; j <= 3; j++) {
+          const [x,y] = probe(j, normal), i = offset(im,x,y);
+          bg(x,y,rgb);
+          errors.push(distance(im.data, i, rgb));
+          for (let c = 0; c < 3; c++) tint[c].push(im.data[i+c]-rgb[c]);
+        }
+        const e = median(errors);
+        quiet = e <= 1 ? quiet+1 : 0;
+        if (quiet >= stable) return d+1;
+        // A rising profile after the penumbra's minimum belongs to a neighbour.
+        if (d >= dp) {
+          const glow = glowing(tint.map(median), e);
+          if (e < low) { low = e; valley = d; }
+          if (e <= low+1) lastLow = d;
+          rising = e > low+4 ? rising+1 : 0;
+          // Where two shadows meet, JPEG quantisation can give several
+          // pixels the same minimum. Split their shared gap at its centre.
+          // A glow can brighten beyond the rim before it fades: follow it, and
+          // look for a neighbour once it starts to fade.
+          if (rising >= 2 && d-valley >= 2) {
+            if (!glow || !glowed) return Math.floor((valley+lastLow)/2)+1;
+            low = e; valley = d; lastLow = d; rising = 0;
+          }
+          glowed = glow;
+        }
+      }
+      return n;
+    }
+    let left=chip.x-tail(false,-1), right=endX(chip)+tail(false,1);
+    let top=chip.y-tail(true,-1), bottom=endY(chip)+tail(true,1);
+    // A caption under one corner can miss every centre probe. On each ray
+    // the penumbra fades towards the background; a new, rising edge is ink.
+    function beforeInk(vertical,dir,edge,n,start,end) {
+      const stride = end-start+2, signal = new Uint8Array((n+2)*stride);
+      const lows = new Float32Array(end-start).fill(Infinity);
+      let first = n;
+      for (let d = Math.ceil(dp); d < n; d++) {
+        const normal = dir < 0 ? edge-1-d : edge+d;
+        for (let s = start; s < end; s++) {
+          const x = vertical ? s : normal, y = vertical ? normal : s;
+          bg(x,y,rgb);
+          const e = distance(im.data,offset(im,x,y),rgb), i = s-start;
+          if (e > lows[i]+12) {
+            signal[(d+1)*stride+i+1] = e-lows[i];
+            first = Math.min(first,d);
+          }
+          lows[i] = Math.min(lows[i],e);
+        }
+      }
+      for (let d = first; d < n; d++) {
+        let run = 0;
+        for (let i = 1; i < stride-1; i++) {
+          run = strokeAt(signal,(d+1)*stride+i,stride,12,24) ? run+1 : 0;
+          if (run >= 2) return d-1;
+        }
+      }
+      return n;
+    }
+    top=chip.y-beforeInk(true,-1,chip.y,chip.y-top,left,right);
+    bottom=endY(chip)+beforeInk(true,1,endY(chip),bottom-endY(chip),left,right);
+    left=chip.x-beforeInk(false,-1,chip.x,chip.x-left,top,bottom);
+    right=endX(chip)+beforeInk(false,1,endX(chip),right-endX(chip),top,bottom);
+    const pair=adjacentGlow(im,chip,dp,bg);
+    if (pair?.emitting) {
+      if (pair.dir>0) bottom=Math.min(im.height,endY(chip)+reach);
+      else top=Math.max(0,chip.y-reach);
+    }
+    // A valley in the photograph can cut off a real shadow (notably in JPEG).
+    const patch = {x:left,y:top,w:right-left,h:bottom-top};
+    const hole=photoFootprint(im,chip,r,dp,bg,pair);
+    if (hole) includePhotoShadow(im,patch,hole);
+    return {chip, patch, r};
+  }
+
+  // Small circular counters have almost no straight upper or lower rim.
+  // In an enclosing box measure their chords against the exposed parent
+  // on the same scanline. The digit may interrupt the middle of a chord.
+  function roundCounter(im,box,dp) {
+    if (Math.max(box.w,box.h)>48*dp || Math.min(box.w,box.h)<12*dp) return null;
+    const pad=Math.ceil(dp), a=clipped(im,box.x-pad,box.y-pad,endX(box)+pad,endY(box)+pad);
+    const paints=new Map(), src=im.data;
+    let best=0, seed=0;
+    for (let y=0;y<a.h;y++) {
+      const left=rowColor(im,a.y+y,a.x,a.x+Math.min(pad,a.w),pad);
+      const right=rowColor(im,a.y+y,Math.max(a.x,endX(a)-pad),endX(a),pad);
+      if (y<a.h*.2 || y>a.h*.8) continue;
+      for (let x=Math.floor(a.w*.2);x<a.w*.8;x+=2) {
+        const i=offset(im,a.x+x,a.y+y);
+        if (Math.min(distance(src,i,left),distance(src,i,right))<30) continue;
+        const key=(src[i]>>3)*1024+(src[i+1]>>3)*32+(src[i+2]>>3);
+        const count=(paints.get(key)||0)+1;
+        paints.set(key,count);
+        if (count>best) {best=count;seed=y*a.w+x;}
+      }
+    }
+    if (!best) return null;
+    // Follow connected body paint around the digit. A loose box can include
+    // a separate letter, and the four sides need not have equal padding.
+    const sample=offset(im,a.x+seed%a.w,a.y+Math.floor(seed/a.w));
+    const fill=src.slice(sample,sample+3);
+    const seen=new Uint8Array(a.w*a.h), queue=new Int32Array(seen.length);
+    const lo=new Int32Array(a.h).fill(a.w), hi=new Int32Array(a.h).fill(-1);
+    let tail=1;queue[0]=seed;seen[seed]=1;
+    for (let head=0;head<tail;head++) {
+      const j=queue[head], x=j%a.w,y=Math.floor(j/a.w);
+      lo[y]=Math.min(lo[y],x);hi[y]=Math.max(hi[y],x);
+      for (const n of [x>0?j-1:-1,x+1<a.w?j+1:-1,j-a.w,j+a.w]) {
+        if (n<0 || n>=seen.length || seen[n]) continue;
+        seen[n]=1;
+        if (distance(src,offset(im,a.x+n%a.w,a.y+Math.floor(n/a.w)),fill)<=24) queue[tail++]=n;
+      }
+    }
+    const chords=[];
+    for (let y=0;y<a.h;y++) {
+      if (hi[y]-lo[y]<dp-1) continue;
+      // Include the half-covered boundary pixel, even with JPEG chroma bleed.
+      const py=a.y+y, left=a.x+lo[y],right=a.x+hi[y];
+      const l=rowColor(im,py,Math.max(0,left-3*pad),Math.max(1,left-pad),2*pad);
+      const r=rowColor(im,py,Math.min(im.width-1,right+pad+1),Math.min(im.width,right+3*pad+1),2*pad);
+      const edge=(x,step,bg)=>{
+        const v=Array.from(fill,(n,k)=>n-bg[k]), norm=v.reduce((s,n)=>s+n*n,0);
+        for(let d=0;d<pad && norm>30**2 && x+step>=0 && x+step<a.w;d++){
+          const i=offset(im,a.x+x+step,a.y+y);
+          if (v.reduce((s,n,k)=>s+n*(src[i+k]-bg[k]),0)<.5*norm) break;
+          x+=step;
+        }
+        return a.x+x;
+      };
+      chords.push({left:edge(lo[y],-1,l),right:edge(hi[y],1,r)+1,y:a.y+y});
+    }
+    if (chords.length<10*dp) return null;
+    const x=Math.min(...chords.map(s=>s.left)), y=chords[0].y;
+    const w=Math.max(...chords.map(s=>s.right))-x, h=chords[chords.length-1].y+1-y;
+    if (Math.abs(w-h)>2*dp || chords.length<0.9*h) return null;
+    const radius=Math.min(w,h)/2;
+    const agree=chords.filter(s=>{
+      const d=arcInset(radius,Math.min(s.y+0.5-y,y+h-s.y-0.5));
+      return Math.abs(s.left-x-d)<=1.5*dp && Math.abs(x+w-s.right-d)<=1.5*dp;
+    });
+    return agree.length>=0.85*h?{chip:{x,y,w,h},r:Math.round(radius)}:null;
+  }
+
+  function detect(im, opts) {
+    const dp = opts.dp || im.width / 390;
+    const box = opts.box && clipped(im, opts.box.x, opts.box.y, endX(opts.box), endY(opts.box));
+    const tap = box ? null : {x: Math.floor(opts.x), y: Math.floor(opts.y)};
+    const maxH = 84 * dp;
+    const area = box || clipped(im, tap.x - 380 * dp, tap.y - maxH,
+      tap.x + 380 * dp + 1, tap.y + maxH + 1);
+    const edges = horizontalEdges(im, area, dp, tap, tap ? tap.y : box.y + (box.h >> 1));
+    let best = searchEdges(im,edges,dp,tap,box,maxH,false);
+    if (!best || (box && (best.chip.w < box.w/2 || best.chip.h < box.h/2))) {
+      const other = searchEdges(im,edges,dp,tap,box,maxH,true);
+      if (other && (!best || other.score > best.score)) best = other;
+    }
+    if (!best && edges.some(e=>e.strength>32 && e.r-e.l>8*dp)) {
+      const luminance=horizontalEdges(im,area,dp,tap,tap?tap.y:box.y+(box.h>>1),true);
+      best=searchEdges(im,luminance,dp,tap,box,maxH,false) || searchEdges(im,luminance,dp,tap,box,maxH,true);
+    }
+    if (!best && box) best=roundCounter(im,box,dp);
+    if (best) return detection(im, best.chip, best.r, dp);
+    if (!box) return null;
+    // 윤곽을 못 찾으면 감싼 네모를 그대로 칩으로 쓴다. guess = 찾은 윤곽이 아니라 네모 그대로
+    const guess = detection(im, box, Math.round(Math.min(box.w, box.h) / 4), dp);
+    if (guess) guess.guess = true;
+    return guess;
+  }
+
+  function searchEdges(im,edges,dp,tap,box,maxH,retry) {
+    let best = null;
+    for (let i = 0; i < edges.length; i++) {
+      const t = edges[i];
+      if (tap && t.y > tap.y) break;
+      for (let j = i + 1; j < edges.length; j++) {
+        const b = edges[j], h = b.y - t.y;
+        if (h > maxH) break;
+        if (h < 12 * dp || (tap && b.y <= tap.y)) continue;
+        const overlap = Math.min(t.r, b.r) - Math.max(t.l, b.l);
+        const span = Math.max(t.r, b.r) - Math.min(t.l, b.l);
+        if (overlap < Math.max(4 * dp, 0.54 * span) ||
+            Math.max(Math.abs(t.l - b.l), Math.abs(t.r - b.r)) > h * 0.57) continue;
+        if (tap && (tap.x < t.l - h * 0.7 || tap.x > t.r + h * 0.7)) continue;
+        const upperScore = Math.log1p(t.strength) + Math.log1p(b.strength) + overlap / span + 1;
+        if (best && upperScore <= best.score) continue;
+        const hit = fit(im, t, b, dp, tap, box, retry);
+        if (hit) {
+          if (box) {
+            const fraction = hit.chip.w * hit.chip.h / (box.w * box.h);
+            hit.score += tap ? -2*(1-fraction) : 2*Math.log(fraction);
+          }
+          if (!best || hit.score > best.score) best = hit;
+        }
+      }
+    }
+    return best;
+  }
+
+  function arcInset(r, depth) {
+    const d = clamp(depth, 0, r);
+    return r - Math.sqrt(d * (2*r - d));
+  }
+
+  function raster(w, h) {
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    return canvas.getContext('2d', {willReadFrequently: true});
+  }
+
+  // Measure the unobstructed fill on each row once, for both text detection
+  // and insertion. The gradient between the shoulders rejects ink in a flank.
+  function fillRows(im, det) {
+    const c = det.chip, p = det.patch, radius = Math.min(c.w,c.h)/2;
+    const guard = Math.max(1, Math.round(c.h*0.05));
+    const flat = Math.min(Math.ceil(radius)+guard, Math.floor((c.w-1)/2));
+    const shoulder = Math.min(Math.floor((c.h-1)/2), Math.max(1,Math.round(c.h*0.12)));
+    const upper = c.y+shoulder, lower = endY(c)-1-shoulder;
+    const straight = y => rowColor(im, y, c.x+flat, endX(c)-flat, 65, true);
+    const top = straight(upper), bot = straight(lower);
+    const rows = [];
+    for (let y = p.y; y < endY(p); y++) {
+      if (y < upper || y > lower) { rows.push(straight(y)); continue; }
+      const t = (y-upper)/Math.max(1,lower-upper);
+      const expected = top.map((v,k) => v + t*(bot[k]-v));
+      const depth = Math.min(y+0.5-c.y,endY(c)-y-0.5);
+      const channels = [[],[],[],[]];
+      for (let d = Math.ceil(arcInset(radius,depth))+guard; d < radius-guard; d++) {
+        for (const x of [c.x+d,endX(c)-1-d]) {
+          const i = offset(im,x,y);
+          if (distance(im.data,i,expected) > 12) continue;
+          for (let k = 0; k < 4; k++) channels[k].push(im.data[i+k]);
+        }
+      }
+      rows.push(channels[0].length ? channels.map(median) : expected.map(Math.round));
+    }
+    return rows;
+  }
+
+  // Re-measure the four arcs: chat bubbles need not have four equal radii.
+  // This also works for saved detections which only carry the mean radius.
+  function corners(im, det, rows, back) {
+    const c = det.chip, p = det.patch, limit = Math.min(c.w,c.h)/2, dp = im.width/390;
+    const step = Math.max(1,dp*0.6), a = im.data, result = [];
+    const normals = [17,26,35,45,55,64,73].map(t => [Math.cos(t*Math.PI/180),Math.sin(t*Math.PI/180)]);
+    for (const sy of [-1,1]) for (const sx of [-1,1]) {
+      const tipX = sx < 0 ? c.x : endX(c), tipY = sy < 0 ? c.y : endY(c);
+      let best = det.r, peak = 0;
+      for (let r=0; r<=Math.ceil(limit); r++) {
+        let score = 0;
+        for (const [nx,ny] of normals) {
+          const x=tipX+sx*r*(nx-1), y=tipY+sy*r*(ny-1);
+          const px = t => clamp(Math.floor(x+sx*nx*t),0,im.width-1);
+          const py = t => clamp(Math.floor(y+sy*ny*t),0,im.height-1);
+          const ix=px(-step), iy=py(-step), ox=px(step), oy=py(step);
+          const inside=offset(im,ix,iy), outside=offset(im,ox,oy);
+          const ib=offset(back,ix-p.x,iy-p.y), ob=offset(back,ox-p.x,oy-p.y);
+          const inPatch=ox>=p.x && ox<endX(p) && oy>=p.y && oy<endY(p);
+          // A frame can have a stronger edge than the chip. Only the change
+          // left after subtracting the uncovered surface supports this arc.
+          let contrast=0;
+          for (let k=0; k<3; k++) {
+            const inner=a[inside+k]-back.data[ib+k];
+            const outer=inPatch ? a[outside+k]-back.data[ob+k] : 0;
+            contrast=Math.max(contrast,Math.abs(inner-outer));
+          }
+          const fill = rows[clamp(iy,c.y,endY(c)-1)-p.y];
+          score += contrast - 0.6*distance(a,inside,fill);
+        }
+        if (score > peak || (score === peak && Math.abs(r-det.r) < Math.abs(best-det.r))) {
+          best=r; peak=score;
+        }
+      }
+      result.push(Math.min(best,limit));
+    }
+    return result;
+  }
+
+  function outlineDistance(c, radii, x, y) {
+    const dx = x+0.5-c.x-c.w/2, dy = y+0.5-c.y-c.h/2;
+    const r = radii[(dy < 0 ? 0 : 2) + (dx < 0 ? 0 : 1)];
+    const qx = Math.abs(dx)-c.w/2+r, qy = Math.abs(dy)-c.h/2+r;
+    return Math.hypot(Math.max(0,qx),Math.max(0,qy)) + Math.min(0,Math.max(qx,qy)) - r;
+  }
+
+  // Locate the horizontal reflection of a pill using only transitions on
+  // the same underlying material. Pixel centres need not mirror to integers.
+  function chipAxis(im,c,p,back,planes,dp) {
+    const centre=2*c.x+c.w-1, reach=Math.ceil(2*dp);
+    const samples=[];
+    for (let y=c.y+Math.ceil(c.h/8); y<endY(c)-c.h/8; y+=Math.ceil(dp)) {
+      const depth=Math.min(y+0.5-c.y,endY(c)-y-0.5);
+      const left=c.x+Math.round(arcInset(c.h/2,depth)), plane=planes[y-p.y];
+      for (let x=Math.max(p.x+1,left-reach); x<=left+reach; x++) {
+        const i=offset(im,x,y), j=4*((y-p.y)*p.w+x-p.x);
+        if (distance(back,j,plane)<=3 && difference(im.data,i-4,i+4)>=5)
+          samples.push({x,y,i,j});
+      }
+    }
+    let best=centre, lowest=Infinity;
+    for (let axis=centre-reach; axis<=centre+reach; axis+=0.25) {
+      let cost=0, count=0;
+      for (const {x,y,i,j} of samples) {
+        const other=axis-x, u=Math.floor(other), f=other-u;
+        if (u<p.x || u+1>=endX(p)) continue;
+        const at=offset(im,u,y), bj=4*((y-p.y)*p.w+u-p.x);
+        if (difference(back,j,bj)>4 || difference(back,j,bj+4)>4) continue;
+        let e=0;
+        for (let k=0; k<3; k++)
+          e=Math.max(e,Math.abs(im.data[i+k]-((1-f)*im.data[at+k]+f*im.data[at+4+k])));
+        cost+=Math.min(32,e); count++;
+      }
+      if (count<8) continue;
+      const score=cost/count+0.02*Math.abs(axis-centre);
+      if (score<lowest) { lowest=score; best=axis; }
+    }
+    return best;
+  }
+
+  // A translucent outer stroke and a brighter inset can both fall inside
+  // the detected rectangle. Measure the two transitions on the straight
+  // top and use the width between them to locate the opaque body on all
+  // four sides. A single transition gives no evidence for this model.
+  function insetStroke(im,c,p,back,dp) {
+    const reach=Math.ceil(4*dp), step=Math.max(1,Math.round(dp)), bounds=[];
+    let width=0;
+    for (const [vertical,dir] of [[true,1],[true,-1],[false,1],[false,-1]]) {
+      const edge=vertical ? (dir>0?c.y:endY(c)) : (dir>0?c.x:endX(c));
+      const gains=[], paint=[];
+      for (let d=-reach; d<=reach; d++) {
+        const pos=dir>0 ? edge+d : edge-1-d, changes=[], colors=[];
+        for (let k=-3; k<=3; k++) {
+          const x=vertical?c.x+Math.floor(c.w*(0.5+0.045*k)):pos;
+          const y=vertical?pos:c.y+Math.floor(c.h*(0.5+0.014*k));
+          if (x<p.x || x>=endX(p) || y<p.y || y>=endY(p)) continue;
+          const i=offset(im,x,y), j=4*((y-p.y)*p.w+x-p.x);
+          const sum=im.data[i]+im.data[i+1]+im.data[i+2];
+          colors.push(sum/3);
+          changes.push((sum-back[j]-back[j+1]-back[j+2])/3);
+        }
+        gains.push(changes.length?median(changes):0);
+        paint.push(colors.length?median(colors):0);
+      }
+      let s=1;
+      for (; s+2<gains.length; s++) {
+        const band=gains[s]>2 && gains[s+1]>4 && gains[s+2]>3;
+        const rise=bounds.length && gains[s]-gains[s-1]>3 && gains[s+1]>1 && gains[s+1]-gains[s-1]>6;
+        if (band || rise) break;
+      }
+      if (s+2>=gains.length) return null;
+      function crossing(values,start,end,level) {
+        let j=start;
+        while (j<end && values[j]<level) j++;
+        const f=clamp((level-values[j-1])/Math.max(1,values[j]-values[j-1]),0,1);
+        return j-0.5+f-reach;
+      }
+      const outer=crossing(gains,s,s+2,(gains[s-1]+Math.max(gains[s+1],gains[s+2]))/2);
+      if (!bounds.length) {
+        const stop=Math.min(s+3*step+1,paint.length), peak=Math.max(...paint.slice(s+step,stop));
+        const base=(paint[s+1]+paint[s+2])/2, fill=paint[paint.length-1];
+        if (peak-fill<12 || peak-base<12 || fill>130) return null;
+        width=crossing(paint,s+2,stop-1,(peak+base)/2)-outer;
+        if (width<0.5*dp || width>1.6*dp) return null;
+      }
+      bounds.push(edge+dir*(outer+width));
+    }
+    const [y,bottom,x,right]=bounds;
+    return {x,y,w:right-x,h:bottom-y,strokeWidth:width};
+  }
+
+  // Estimate one neutral penumbra around the displaced silhouette. A trace
+  // on busy material votes only if its colour and outward falloff agree
+  // with attenuation of the exposed photograph beyond the shadow.
+  function photoShadow(im,c,radii,hole,dp) {
+    const pad=(hole.h-c.h)/2, drop=hole.y+pad-c.y, shifted={...c,y:c.y+drop};
+    const bins=Array.from({length:pad+drop+1},()=>({values:[],sectors:new Set()}));
+    const tail=Math.max(3,Math.round(2.5*dp));
+    function ray(x,y,nx,ny,sector) {
+      const stop=Math.round(pad+drop*ny), indices=[];
+      for (let d=0;d<stop+tail;d++) {
+        const u=Math.floor(x+nx*(d+.5)), v=Math.floor(y+ny*(d+.5));
+        if (u<0 || v<0 || u>=im.width || v>=im.height) return;
+        indices.push(offset(im,u,v));
+      }
+      const base=[];
+      for (let k=0;k<3;k++) {
+        const far=indices.slice(stop).map(i=>im.data[i+k]);
+        if (Math.max(...far)-Math.min(...far)>15) return;
+        base.push(median(far));
+      }
+      if (Math.max(...base)<44) return;
+      const energy=base[0]**2+base[1]**2+base[2]**2, loss=[];
+      let tinted=0, bright=0;
+      for (let d=0;d<stop;d++) {
+        const i=indices[d], transmission=(im.data[i]*base[0]+im.data[i+1]*base[1]+im.data[i+2]*base[2])/energy;
+        loss.push(1-transmission);
+        if (d<2) continue;
+        if (d>=4 && loss[d]-loss[d-2]>.055) return;
+        if (transmission>1.035) bright++;
+        if (base.some((v,k)=>Math.abs(im.data[i+k]-transmission*v)>6)) tinted++;
+      }
+      if (tinted>.2*(stop-1) || bright>.25*(stop-2)) return;
+      for (let d=0;d<stop;d++) {
+        const depth=outlineDistance(shifted,radii,x+nx*(d+.5)-.5,y+ny*(d+.5)-.5)+drop;
+        const bin=bins[Math.floor(depth)];
+        if (bin) { bin.values.push(loss[d]); bin.sectors.add(sector); }
+      }
+    }
+    for (const bottom of [false,true]) {
+      const edge=bottom?2:0, l=c.x+radii[edge], r=endX(c)-radii[edge+1];
+      if (r-l<dp) continue;
+      for (let n=0;n<20;n++)
+        ray(l+(r-l)*(n+.5)/20,bottom?endY(c):c.y,0,bottom?1:-1,edge*2+Math.floor(n/5));
+    }
+    for (const right of [false,true]) {
+      const side=right?1:0, sign=right?1:-1, x=right?endX(c):c.x;
+      const t=c.y+radii[side], b=endY(c)-radii[side+2];
+      if (b-t>dp) for (let n=0;n<8;n++)
+        ray(x,t+(b-t)*(n+.5)/8,sign,0,8+2*side+(n>>2));
+      for (let angle=-80;angle<=80;angle+=10) {
+        const rad=radii[side+(angle<0?0:2)];
+        if (rad<1) continue;
+        const nx=sign*Math.cos(angle*Math.PI/180), ny=Math.sin(angle*Math.PI/180);
+        const cy=angle<0?c.y+rad:endY(c)-rad;
+        ray(x+(nx-sign)*rad,cy+ny*rad,nx,ny,12+6*side+Math.floor((angle+80)/30));
+      }
+    }
+    let ceiling=1, outer=0;
+    const profile=bins.map(bin=>{
+      if (bin.sectors.size<2) return null;
+      ceiling=clamp(median(bin.values),0,ceiling);
+      return ceiling;
+    });
+    for (let d=profile.length-1;d>=0;d--) {
+      if (profile[d]===null) profile[d]=outer;
+      else outer=profile[d];
+    }
+    return (x,y)=>{
+      const d=Math.max(0,outlineDistance(shifted,radii,x,y)+drop-.5), i=Math.floor(d);
+      const a=profile[i]||0, b=profile[i+1]||0;
+      return a+(b-a)*(d-i);
+    };
+  }
+
+  // The fully covered body keeps its source samples. On the antialiased rim
+  // solve S = alpha*F + (1-alpha)*B. A bright perimeter can sit over the
+  // black penumbra, outside the detected fill.
+  function foreground(im, det, rows, radii, background, dp, pigment, photo) {
+    const p = det.patch, c = det.chip, back=background.data;
+    const pixels = new ImageData(p.w,p.h), out = pixels.data, src = im.data;
+    function shadowOpacity(i,j) {
+      let dot=0, norm=0;
+      for (let k=0; k<3; k++) {
+        const b=back[j+k];
+        dot+=b*(b-src[i+k]); norm+=b*b;
+      }
+      return clamp(dot/Math.max(1,norm),0,1);
+    }
+    // A real penumbra also occurs along the unobstructed edge. Limit each
+    // corner to those observed opacities so JPEG halos or nearby content
+    // do not become opaque when the extracted chip goes onto another colour.
+    const shoulder = Math.min(c.h>>1,Math.ceil(c.h*0.12));
+    const insideFill = y => rows[clamp(y,c.y+shoulder,endY(c)-1-shoulder)-p.y];
+    function rimGain(dr,dg,db,j,fill) {
+      const mean=(dr+dg+db)/3;
+      const fr=fill[0]-back[j], fg=fill[1]-back[j+1], fb=fill[2]-back[j+2];
+      // Subsampling can leave mostly chroma on the last covered pixel of
+      // a coloured badge. It must still point towards the observed fill.
+      if (fr+fg+fb>0 && dr*fr+dg*fg+db*fb>0) return Math.max(mean,0.85*Math.max(dr,dg,db));
+      return mean;
+    }
+    function profile(vertical, edge, dir, length) {
+      const values = [], light = [], dark = [];
+      for (let d = 0; d < length; d++) {
+        const normal = dir < 0 ? edge-1-d : edge+d;
+        const samples = [], gains = [], losses = [];
+        for (let n = -4; n <= 4; n++) {
+          const x = vertical ? c.x + Math.floor(c.w*(0.5+0.045*n)) : normal;
+          const y = vertical ? normal : c.y + Math.floor(c.h*(0.5+0.015*n));
+          const i = offset(im,x,y), j = offset(pixels,x-p.x,y-p.y);
+          samples.push(shadowOpacity(i,j));
+          const dr=src[i]-back[j], dg=src[i+1]-back[j+1], db=src[i+2]-back[j+2];
+          gains.push(rimGain(dr,dg,db,j,insideFill(y)));
+          losses.push(-(dr+dg+db)/3);
+        }
+        values.push(median(samples));
+        light.push(median(gains));
+        dark.push(median(losses));
+      }
+      // Count only a bright band attached to the edge and shared by several
+      // tangential samples. A track lip or a detached JPEG ripple is separate.
+      let rim = 0;
+      while (rim < Math.min(length,Math.ceil(1.5*dp)+1) && light[rim] > 1) rim++;
+      if (!light.slice(0,rim).some(gain => gain >= 4)) rim=0;
+      const under = rim ? Math.max(values[rim] || 0,values[rim+1] || 0) : 0;
+      const falloff=dark.slice(Math.max(1,Math.round(dp/2)),Math.ceil(2*dp)+1);
+      return {values,rim,under,shadow:falloff.filter(v=>v>2.5).length>=Math.max(2,Math.ceil(dp))};
+    }
+    if (photo) {
+      const body=new Path2D(), shadow=photoShadow(im,c,radii,photo,dp);
+      for (let y=p.y,j=0; y<endY(p); y++) {
+        let first=-1, last=-1;
+        for (let x=p.x; x<endX(p); x++,j+=4) {
+          const sd=outlineDistance(c,radii,x,y), i=offset(im,x,y);
+          if (sd<=-1) {
+            if (first<0) first=x;
+            last=x;
+            continue;
+          }
+          const shade=shadow(x,y);
+          out[j+3]=255*shade;
+          if (sd>=.5) continue;
+          // Recover coverage against the shaded wall. Use the clean paint
+          // from this scanline, including the chip's own bevel.
+          const paint=rows[y-p.y];
+          const a=coverageOf(i,j,paint,shade,clamp(.5-sd,0,1));
+          const alpha=a+(1-a)*shade;
+          if (alpha) for (let k=0;k<3;k++) out[j+k]=paint[k]*a/alpha;
+          out[j+3]=255*alpha;
+        }
+        if (first>=0) {
+          const i=offset(im,first,y), length=last-first+1;
+          out.set(src.subarray(i,i+4*length),offset(pixels,first-p.x,y-p.y));
+          body.rect(first-p.x,y-p.y,length,1);
+        }
+      }
+      return {pixels,body};
+    }
+    const leftShadow = profile(false,c.x,-1,c.x-p.x), rightShadow = profile(false,endX(c),1,endX(p)-endX(c));
+    const topShadow = profile(true,c.y,-1,c.y-p.y), bottomShadow = profile(true,endY(c),1,endY(p)-endY(c));
+    const edges = [leftShadow,rightShadow,topShadow,bottomShadow];
+    const brightStroke = edges.some(edge => edge.rim >= 2) || edges.filter(edge => edge.rim).length >= 3;
+    const white = [255,255,255];
+    function coverageOf(i,j,fill,shadow,fallback) {
+      let dot=0, norm=0;
+      for (let k=0; k<3; k++) {
+        const b=back[j+k]*(1-shadow), f=fill[k]-b;
+        dot+=(src[i+k]-b)*f; norm+=f*f;
+      }
+      return norm>64 ? clamp(dot/norm,0,1) : fallback;
+    }
+    const fringe=Math.ceil(dp);
+    function envelope(samples, d) {
+      // An old saved patch can end while the penumbra is still visible.
+      d = Math.min(d,samples.length-1);
+      let a = 0;
+      for (let n = Math.max(0,d-fringe); n <= Math.min(samples.length-1,d+fringe); n++) a = Math.max(a,samples[n]);
+      return a;
+    }
+    // Along a rounded frame the same chip edge is visible on two different
+    // backgrounds. Use the clean flank to separate a black shadow or solve
+    // the two compositing equations for the foreground alpha at the rim.
+    const planes=Array.from({length:p.h},(_,y)=>rowColor(background,y,
+      c.x-p.x+Math.floor(c.w/3),c.x-p.x+Math.ceil(2*c.w/3),13));
+    // A coloured soft shadow must have a chromatic tail on a straight edge
+    // several pixels beyond the antialiasing/codec fringe. A saturated fill
+    // on its own (e.g. a flat chat bubble) is insufficient evidence.
+    const glow=pigment && [c.y-1,endY(c)].some((edge,n)=>{
+      let hits=0;
+      for (let d=Math.ceil(2*dp); d<=Math.ceil(5*dp); d+=2) {
+        const y=edge+(n?d:-d);
+        if (y<p.y || y>=endY(p)) break;
+        const observed=rowColor(im,y,c.x+Math.floor(0.35*c.w),c.x+Math.ceil(0.65*c.w),13);
+        const base=planes[y-p.y], delta=observed.map((v,k)=>v-base[k]);
+        const direction=pigment.paint.map((v,k)=>v-base[k]);
+        const mean=direction.reduce((a,b)=>a+b)/3;
+        if (Math.max(...delta)-Math.min(...delta)>=6 &&
+            delta.reduce((s,v,k)=>s+v*(direction[k]-mean),0)>0) hits++;
+      }
+      return hits>=3;
+    });
+    if ((glow || pigment?.stroke) && radii.every(r=>r>=0.38*c.h))
+      radii=Array(4).fill(Math.min(c.h,c.w)/2);
+    // Neutral shadow survives beyond the codec's chroma fringe on a wide
+    // straight edge. Estimate its opacity there, not from individual
+    // compressed pixels along the arc.
+    const shadeLimit=glow?edges.map((edge,n)=>{
+      const estimates=[];
+      for (let d=Math.ceil(2*dp);d<=Math.ceil(4*dp) && d<edge.values.length;d++) {
+        const x=n===0?c.x-1-d:n===1?endX(c)+d:c.x+(c.w>>1);
+        const y=n===2?c.y-1-d:n===3?endY(c)+d:c.y+(c.h>>1);
+        const j=offset(pixels,x-p.x,y-p.y), i=offset(im,x,y);
+        const f=pigment.paint, b=back.subarray(j,j+3), s=src.subarray(i,i+3);
+        const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+        const ff=dot(f,f), fb=dot(f,b), bb=dot(b,b), bs=dot(b,s);
+        const a=(dot(f,s)*bb-bs*fb)/Math.max(1,ff*bb-fb*fb);
+        estimates.push(clamp(1-a-(bs-fb*a)/Math.max(1,bb),0,1));
+      }
+      return estimates.length && median(estimates)>0.025 ? Math.min(1,4*Math.max(...estimates)) : 0;
+    }):null;
+    // Separate pigmented paint and neutral shade: S = a*paint + t*base,
+    // with black contributing the remaining opacity. Near a solid stroke
+    // measure its coverage directly. The outer chroma fringe is confined to
+    // this verified stroke or to the observed penumbra of a coloured button.
+    const bareStroke=pigment?.stroke && !glow && !edges.some(e=>e.shadow);
+    function tintedPixel(i,j,sd,x,y) {
+      if (bareStroke && sd>1.25) return true;
+      const edge=sd<=1.5*dp && pigment.stroke;
+      if (!edge && !glow) return false;
+      const paint=edge || pigment.paint;
+      let fb=0,bb=0,ff=0,fs=0,bs=0;
+      for (let k=0;k<3;k++) {
+        const f=paint[k], b=back[j+k], s=src[i+k];
+        fb+=f*b; bb+=b*b; ff+=f*f; fs+=f*s; bs+=b*s;
+      }
+      const luma=(a,i)=>0.299*a[i]+0.587*a[i+1]+0.114*a[i+2];
+      const Y=luma(src,i), B=luma(back,j), F=luma(paint,0);
+      let shade=0;
+      if (glow && !edge && sd>=-1) {
+        const det=ff*bb-fb*fb;
+        if (det>1 && bb>3*48**2) {
+          const tint=clamp((fs*bb-bs*fb)/det,0,1);
+          const transmission=clamp((bs-tint*fb)/Math.max(1,bb),0,1-tint);
+          // Tiny variations in a nearly black ground poorly constrain the
+          // black component. Only use it when the ground can reveal it.
+          const edgeY=y<c.y+c.h/2?2:3, edgeX=x<c.x+c.w/2?0:1;
+          const ceiling=x<c.x+c.h/2 || x>=endX(c)-c.h/2?
+            Math.max(shadeLimit[edgeX],shadeLimit[edgeY]):shadeLimit[edgeY];
+          shade=clamp(1-transmission-tint,0,ceiling);
+        }
+      }
+      const a=Math.abs(F-B)>20?(Y-(1-shade)*B)/(F-B):(fs-bs-fb+bb)/Math.max(1,ff+bb-2*fb);
+      const alpha=Math.round(255*clamp(a+shade,0,1));
+      if (alpha) for (let k=0;k<3;k++)
+        out[j+k]=back[j+k]+(src[i+k]-back[j+k])*255/alpha;
+      out[j+3]=alpha;
+      return true;
+    }
+    const symmetric=Math.min(...radii)>0.35*c.h &&
+      Math.max(Math.abs(radii[0]-radii[1]),Math.abs(radii[2]-radii[3]))<=3*dp;
+    const hasShadow=edges.some(edge=>{
+      const band=edge.values.slice(fringe,Math.ceil(2.5*dp)+1);
+      return band.length>=2 && median(band)>0.04;
+    });
+    const framed=symmetric && planes.some((plane,y)=>{
+      const row=4*y*p.w;
+      return distance(back,row,plane)>6 || distance(back,row+4*(p.w-1),plane)>6;
+    });
+    const flatPaint=framed && !brightStroke && !hasShadow && !edges.some(edge=>edge.shadow);
+    const paired=hasShadow && framed;
+    const axis=paired ? chipAxis(im,c,p,back,planes,dp) : 2*c.x+c.w-1;
+    const core=framed ? insetStroke(im,c,p,back,dp) : null;
+    const strokeReach=core ? core.strokeWidth+0.75 : 1+Math.max(...edges.map(e=>e.rim));
+    const coreRadii=core && Array(4).fill(core.h/2);
+    const middle=c.y+(c.h>>1)-p.y;
+    const contrast=rows[middle].slice(0,3).some((v,k)=>Math.abs(v-planes[middle][k])>64);
+    const underFill=paired && !core && !brightStroke && contrast;
+    // Sample just outside the stroke and extrapolate the penumbra beneath
+    // it. Top, bottom and side shadows have different opacities.
+    let levels;
+    if (core || underFill) {
+      const shifts=core && [c.x-core.x,endX(core)-endX(c),c.y-core.y,endY(core)-endY(c)];
+      levels=edges.map((edge,k)=>{
+        const values=edge.values;
+        const j=core ? clamp(Math.ceil(core.strokeWidth+shifts[k]+0.5),0,values.length-1) : 1;
+        const a=values[j]??values[0]??0, b=values[j+2]??a;
+        return [a,Math.max(0,(a-b)/2)];
+      });
+    }
+    function rimAlpha(x,y,i,j,d) {
+      const shape=core||c, r=shape.h/2;
+      const dx=x+0.5-clamp(x+0.5,shape.x+r,endX(shape)-r), dy=y+0.5-shape.y-r;
+      const mix=dy*dy/Math.max(1,dx*dx+dy*dy), dist=core?Math.max(0,core.strokeWidth+1-d):2;
+      const s=levels[dx<0?0:1], t=levels[dy<0?2:3];
+      const shadow=clamp((1-mix)*(s[0]+s[1]*dist)+mix*(t[0]+t[1]*dist),0,0.75);
+      const fill=insideFill(y), fraction=clamp(0.5-d,0,1);
+      if (!core) return shadow+(1-shadow)*coverageOf(i,j,fill,shadow,fraction);
+      const transmission=(1-fraction)*(1-shadow);
+      let dot=0, norm=0;
+      for (let k=0; k<3; k++) {
+        const b=back[j+k], light=(1-fraction)*(255-(1-shadow)*b);
+        dot+=light*(src[i+k]-fraction*fill[k]-transmission*b);
+        norm+=light*light;
+      }
+      return 1-transmission*(1-clamp(dot/Math.max(1,norm),0,1));
+    }
+    function separateEdge(x,y,i,j,sd,diff) {
+      if (!framed || sd < -2*dp || (!paired && sd<=strokeReach)) return false;
+      const plane=planes[y-p.y];
+      if (distance(back,j,plane)<=5) return false;
+      const opposite=axis-x, u=Math.floor(opposite), f=opposite-u;
+      if (u<p.x || u+1>=endX(p)) return false;
+      const bj=4*((y-p.y)*p.w+u-p.x), at=offset(im,u,y);
+      if (distance(back,bj,plane)>4 || distance(back,bj+4,plane)>4) return false;
+      const donor=[], ground=[];
+      let dot=0, norm=0, shade=0, power=0;
+      for (let k=0; k<3; k++) {
+        const b=(1-f)*back[bj+k]+f*back[bj+4+k], s=(1-f)*src[at+k]+f*src[at+4+k];
+        donor.push(s); ground.push(b);
+        const contrast=back[j+k]-b;
+        dot+=(src[i+k]-s)*contrast; norm+=contrast*contrast;
+        shade+=b*(b-s); power+=b*b;
+      }
+      // On similar light surfaces a few JPEG levels would dominate the
+      // two-background solve. The native sample has better precision there.
+      const shadow=clamp(shade/Math.max(1,power),0,1);
+      if (!paired || norm<64 || norm<0.15**2*power) {
+        const ceiling=shadow+1.5/Math.max(24,...ground), observed=shadowOpacity(i,j);
+        if (sd<=strokeReach || diff<=1 || diff>12 || observed<=ceiling) return false;
+        out[j+3]=Math.round(255*(ceiling+observed)/2);
+        return true;
+      }
+      if (!diff && donor.every((s,k)=>Math.abs(s-ground[k])<=1)) return true;
+      if (sd>strokeReach || donor.every((s,k)=>Math.abs(s-ground[k]*(1-shadow))<=3 &&
+          Math.abs(src[i+k]-back[j+k]*(1-shadow))<=5)) {
+        let opacity=shadow;
+        // At low light a few JPEG levels can double the apparent shadow.
+        // Its opacity varies smoothly along the tangent of the clean cap.
+        if (sd>strokeReach && power<3*110**2) {
+          const dx=opposite+0.5-clamp(opposite+0.5,c.x+c.h/2,endX(c)-c.h/2);
+          const dy=y+0.5-(c.y+c.h/2), length=Math.max(1,Math.hypot(dx,dy));
+          const samples=[shadow];
+          for (const t of [-2,-1,1,2]) {
+            const v=Math.round(y+t*dp*dx/length), col=Math.round(opposite-t*dp*dy/length);
+            if (v<p.y || v>=endY(p) || col<p.x || col>=endX(p)) continue;
+            const b=4*((v-p.y)*p.w+col-p.x);
+            if (distance(back,b,planes[v-p.y])<=4 && outlineDistance(c,radii,col,v)>0.5)
+              samples.push(shadowOpacity(offset(im,col,v),b));
+          }
+          opacity=(shadow+median(samples))/2;
+        }
+        out[j+3]=Math.round(opacity*255);
+        return true;
+      }
+      let alpha=clamp(1-dot/norm,0,1);
+      for (let k=0; k<3; k++) {
+        const delta=donor[k]-ground[k];
+        alpha=Math.max(alpha,delta/Math.max(1,255-ground[k]),-delta/Math.max(1,ground[k]));
+      }
+      const a=Math.ceil(255*alpha);
+      if (a) for (let k=0; k<3; k++) out[j+k]=ground[k]+(donor[k]-ground[k])*255/a;
+      out[j+3]=a;
+      return true;
+    }
+    const body = new Path2D();
+    for (let y = p.y, j = 0; y < endY(p); y++) {
+      let first = -1, last = -1;
+      for (let x = p.x; x < endX(p); x++, j+=4) {
+        const i = offset(im,x,y), sd = core ? outlineDistance(core,coreRadii,x,y) : outlineDistance(c,radii,x,y);
+        const dr = src[i]-back[j], dg = src[i+1]-back[j+1], db = src[i+2]-back[j+2];
+        const diff = Math.max(Math.abs(dr),Math.abs(dg),Math.abs(db));
+        if (!diff && framed && !hasShadow && sd>=-2*dp && distance(back,j,planes[y-p.y])>5) continue;
+        if ((!core || sd>strokeReach) && separateEdge(x,y,i,j,sd,diff)) continue;
+        if (sd <= (flatPaint ? -2 : -1)) {
+          if (!framed || sd < -2*dp) {
+            if (first < 0) first = x;
+            last = x;
+          }
+          out[j] = src[i]; out[j+1] = src[i+1]; out[j+2] = src[i+2]; out[j+3] = src[i+3];
+          continue;
+        }
+        if (!diff && !(underFill && Math.abs(sd)<1)) continue;
+        if ((glow || pigment?.stroke) && !framed && tintedPixel(i,j,sd,x,y)) continue;
+        const right = x+0.5 >= c.x+c.w/2, lower = y+0.5 >= c.y+c.h/2;
+        const r = radii[(lower ? 2 : 0) + (right ? 1 : 0)];
+        const side = x < c.x+r || x >= endX(c)-r ? (right ? rightShadow : leftShadow) : null;
+        const rim = y < c.y+r || y >= endY(c)-r ? (lower ? bottomShadow : topShadow) : null;
+        const width = Math.max(side?.rim ?? 0,rim?.rim ?? 0);
+        let coverage = clamp(0.5-sd,0,1);
+        if (core) {
+          coverage=sd<=strokeReach ? rimAlpha(x,y,i,j,sd) : 0;
+        } else if (underFill && Math.abs(sd)<=1.5) {
+          coverage=rimAlpha(x,y,i,j,sd);
+        } else if (sd >= 0.5 && width && sd <= width+1 && rimGain(dr,dg,db,j,insideFill(y)) > 1) {
+          const shadow = Math.max(side?.under ?? 0,rim?.under ?? 0);
+          const fill = brightStroke ? white : insideFill(y);
+          const a = coverageOf(i,j,fill,shadow,0);
+          coverage = Math.max(a+(1-a)*shadow, dr/Math.max(48,255-back[j]),
+            dg/Math.max(48,255-back[j+1]),db/Math.max(48,255-back[j+2]));
+        } else if (flatPaint && Math.abs(sd)<=2) {
+          // The outermost scanline is itself antialiased. Use opaque paint
+          // from further in to separate its coverage on a new background.
+          coverage=coverageOf(i,j,insideFill(y),0,coverage);
+        } else if (Math.abs(sd)<=1.5 && y>=c.y && y<endY(c)) {
+          coverage=coverageOf(i,j,rows[y-p.y],0,coverage);
+        }
+        if (coverage > 0) {
+          // A weak geometric coverage cannot reproduce a real darkening
+          // when its unpremultiplied colour would have to be below black.
+          if (Math.max(dr,dg,db)<=0) coverage=Math.max(coverage,shadowOpacity(i,j));
+          const a = Math.ceil(255*coverage);
+          for (let k = 0; k < 3; k++) out[j+k] = back[j+k] + (src[i+k]-back[j+k])*255/a;
+          out[j+3] = a*src[i+3]/255;
+        } else if (diff > 1 && !flatPaint) {
+          const d = Math.max(0,Math.floor(sd));
+          const limit = Math.max(side ? envelope(side.values,d) : 0,rim ? envelope(rim.values,d) : 0);
+          if (sd > 1.5*dp && diff <= 3 && limit < 0.06) continue;
+          const measured=shadowOpacity(i,j);
+          let supported=limit;
+          // A narrow shadow on a bright surface can exceed the median of a
+          // straight edge. Adjacent samples on the same material confirm it.
+          if (measured>limit && limit>0.02 && sd<2*dp && Math.min(back[j],back[j+1],back[j+2])>96 &&
+              [0,1,2].every(k=>Math.abs(src[i+k]-back[j+k]*(1-measured))<=4)) {
+            for (const [u,v] of [[x-1,y],[x+1,y],[x,y-1],[x,y+1]]) {
+              if (u<p.x || u>=endX(p) || v<p.y || v>=endY(p)) continue;
+              const m=offset(pixels,u-p.x,v-p.y);
+              if (difference(back,j,m)<=4) supported=Math.max(supported,shadowOpacity(offset(im,u,v),m));
+            }
+          }
+          const alpha = Math.min(measured,supported);
+          out[j+3] = Math.round(alpha*src[i+3]);
+        }
+      }
+      if (first >= 0) body.rect(first-p.x,y-p.y,last-first+1,1);
+    }
+    // JPEG subsamples colour separately from coverage. A signed chroma
+    // excursion can lie outside the RGB gamut of a translucent source.
+    // Keep that small signed term separate from opacity: dark compression
+    // speckles must never become opaque shadows on a brighter destination.
+    let fringeImage=null, chromaGround=null;
+    if ((glow || pigment?.stroke) && !framed) {
+      const encoded=new ImageData(p.w,p.h);
+      let count=0, excursions=0;
+      for (let y=p.y,j=0;y<endY(p);y++) for (let x=p.x;x<endX(p);x++,j+=4) {
+        const sd=outlineDistance(c,radii,x,y), plane=planes[y-p.y], i=offset(im,x,y);
+        const supported=sd>=-2*dp && sd<6*dp && distance(back,j,plane)<=24;
+        for (let k=0;k<3;k++) {
+          const a=out[j+3]/255;
+          const rendered=Math.round(a*out[j+k]+(1-a)*plane[k]);
+          const diff=supported?src[i+k]-rendered:0;
+          const residual=Math.abs(diff)>1 && Math.abs(diff)<=56?diff:0;
+          encoded.data[j+k]=128+residual;
+          if (residual) count++;
+          if (Math.abs(residual)>6) excursions++;
+        }
+        encoded.data[j+3]=255;
+      }
+      if (count) {
+        fringeImage=raster(p.w,p.h);
+        fringeImage.putImageData(encoded,0,0);
+        if (excursions>Math.max(12,(c.w+c.h)/10)) chromaGround=planes;
+      }
+    }
+    return {pixels,body,fringeImage,chromaGround};
+  }
+
+  function analyze(im, det) {
+    const c = det.chip, p = det.patch, dp = im.width/390;
+    const restored=restoreSurface(im,p,det,true);
+    const back=restored.result, rows=fillRows(im,det), radii=corners(im,det,rows,back);
+    // A dark object touching just one arc can pull its fit inside a pill.
+    const capRadius=Math.min(c.w,c.h)/2;
+    if (restored.photo && det.r>=capRadius-dp && radii.every(r=>r>=capRadius-2*dp)) radii.fill(capRadius);
+    const pigment=colourProfile(im,c,dp);
+    const margin = Math.max(2,Math.ceil(1.8*dp));
+    const signal = new Uint8Array(c.w*c.h), columns = new Uint8Array(c.w);
+    let peak = 0;
+    const depthAt = v => Math.min(v+0.5,c.h-v-0.5);
+    const x0 = c.x-p.x, y0 = c.y-p.y;
+    for (let v = margin; v < c.h-margin; v++) {
+      const half = v < c.h/2 ? 0 : 2;
+      const inset = r => margin + Math.ceil(arcInset(Math.max(0,r-margin),depthAt(v)-margin));
+      const fill = rows[y0+v];
+      function firstFill(radius,fromLeft) {
+        const limit=inset(radius);
+        if (!pigment?.stroke) return limit;
+        // Start at the measured arc. A run of body paint separates the
+        // continuous coloured outline from a glyph of the very same colour.
+        let run=0;
+        for (let d=Math.max(0,Math.floor(arcInset(radius,depthAt(v)))-1);
+             d<Math.min(c.w/2,limit+2*dp);d++) {
+          const x=fromLeft?c.x+d:endX(c)-1-d;
+          run=distance(im.data,offset(im,x,c.y+v),fill)<=12?run+1:0;
+          if (run===2) return Math.max(limit,d-1);
+        }
+        return limit;
+      }
+      const lo=firstFill(radii[half],true), hi=c.w-firstFill(radii[half+1],false);
+      for (let u = lo; u < hi; u++) {
+        const i = offset(im,c.x+u,c.y+v);
+        const r = im.data[i]-fill[0], g = im.data[i+1]-fill[1], b = im.data[i+2]-fill[2];
+        // Luma retains thin strokes. Downweight isolated chroma excursions
+        // while keeping coloured ink for the neighbourhood test.
+        const contrast = Math.round(Math.max(Math.abs(0.299*r+0.587*g+0.114*b),
+          0.65*Math.max(Math.abs(r),Math.abs(g),Math.abs(b))));
+        columns[u] = Math.max(columns[u],contrast);
+        signal[v*c.w+u] = contrast;
+        peak = Math.max(peak,contrast);
+      }
+    }
+    const flank = Math.max(1,Math.floor(Math.min(0.22*c.w,0.45*c.h)));
+    const q = Math.floor(0.85*flank);
+    const noise = Math.max(columns.slice(0,flank).sort()[q],columns.slice(-flank).sort()[q]);
+    const weak = clamp(4+1.4*noise,9,20), strong = Math.max(weak+4,Math.min(36,0.22*peak));
+    let inkL=c.w, inkR=0, inkTop=c.h, inkBottom=0;
+    const inkLeft=new Int32Array(c.h).fill(c.w), inkRight=new Int32Array(c.h);
+    for (let v=margin; v<c.h-margin; v++) for (let u=margin; u<c.w-margin; u++) {
+      if (!strokeAt(signal,v*c.w+u,c.w,weak,strong)) continue;
+      inkL=Math.min(inkL,u); inkR=Math.max(inkR,u+1);
+      inkLeft[v]=Math.min(inkLeft[v],u); inkRight[v]=Math.max(inkRight[v],u+1);
+      inkTop=Math.min(inkTop,v); inkBottom=Math.max(inkBottom,v+1);
+    }
+    const mid = Math.floor(c.w/2);
+    const first = Math.max(0,inkTop-margin), last = Math.min(c.h,inkBottom+margin);
+    const bands = [];
+    function band(from,to,a,b) {
+      if (from >= to) return;
+      bands.push({y:from,h:to-from,a:x0+a,b:x0+b});
+    }
+    // Rim rows can lose their flat centre. At text height only the curved
+    // part of each end and two dp of clear padding have to survive the cut.
+    const cap = Math.ceil(Math.min(c.w,c.h)/2)+Math.ceil(dp);
+    if (inkR <= inkL) band(0,p.h,mid,mid);
+    else {
+      band(0,y0+first,mid,mid);
+      band(y0+first,y0+last, Math.max(0,inkL-margin),Math.min(c.w,inkR+margin));
+      band(y0+last,p.h,mid,mid);
+    }
+    // A tip and the widest glyph need not occur on the same scanline. Keep
+    // the local curve, the stroke and its antialias fringe on each scanline.
+    // Prefer a common text slice when it fits, including JPEG text padding.
+    const flanks=[];
+    let room=Math.max(0,mid-cap);
+    for (let v=0; v<c.h; v++) {
+      const half=v<c.h/2?0:2, depth=depthAt(v);
+      const wallL=margin+Math.ceil(arcInset(Math.max(det.r,radii[half]),depth));
+      const wallR=margin+Math.ceil(arcInset(Math.max(det.r,radii[half+1]),depth));
+      let l=c.w, r=0;
+      for (let u=Math.max(0,v-margin); u<=Math.min(c.h-1,v+margin); u++) {
+        l=Math.min(l,inkLeft[u]); r=Math.max(r,inkRight[u]);
+      }
+      if (l>=r) continue;
+      flanks[v]={wallL,wallR};
+      room=Math.min(room,Math.max(0,l-margin-wallL),Math.max(0,c.w-r-margin-wallR));
+    }
+    const cuts=[];
+    // Keep the entire rectangular text sample (including codec noise in
+    // the whitespace) whenever it leaves a usable gap on both sides.
+    const sharedWall=(top,bot)=>margin+Math.ceil(Math.max(arcInset(top,first),arcInset(bot,c.h-last)));
+    const sharedRoom=Math.min(mid-cap,inkL-margin-sharedWall(radii[0],radii[2]),
+      c.w-inkR-margin-sharedWall(radii[1],radii[3]));
+    const shared=!pigment?.stroke && sharedRoom>=margin;
+    if (shared) room=Math.min(room,sharedRoom);
+    for (let y=0; y<p.h; y++) {
+      const f=flanks[y-y0];
+      const a=x0+(f?Math.max(inkL-margin,f.wallL+room):mid);
+      const b=x0+(f?Math.min(inkR+margin,c.w-f.wallR-room):mid);
+      const prev=cuts[cuts.length-1];
+      if (prev && prev.a===a && prev.b===b) prev.h++;
+      else cuts.push({y,h:1,a,b});
+    }
+
+    const local=restored.source && {chip:{...c,x:x0,y:y0},patch:{...p,x:0,y:0},r:det.r};
+    const {pixels,body,fringeImage,chromaGround}=foreground(restored.source||im,local||det,rows,radii,restored.surface||back,dp,pigment,restored.photo);
+    const sprite = raster(p.w,p.h);
+    sprite.putImageData(pixels,0,0);
+    const radius = Math.min(c.w,c.h)/2, guard = Math.max(1,Math.round(c.h*0.05));
+    const flat = Math.min(Math.ceil(radius)+guard,Math.floor((c.w-1)/2));
+    const strip = new ImageData(1,p.h);
+    for (let v = 0; v < p.h; v++) {
+      // Use the extracted RGBA for the rim and penumbra, and the clean flank
+      // colour through the text band (dense lettering can dominate a median).
+      const depth = depthAt(v-y0);
+      const rgba = depth >= c.h*0.12 ? rows[v] : rowColor(pixels,v,x0+flat,x0+c.w-flat,65,true);
+      strip.data.set(rgba,4*v);
+    }
+    const tile = raster(1,p.h);
+    tile.putImageData(strip,0,0);
+    // Choose enlargement seams by agreement with that row's paint on both
+    // sides of the cut. Keep the JPEG halo attached to the lettering.
+    // Keep the faint JPEG fringe just above and below the strokes on the
+    // moving text slice. It need not consume any of the removable padding.
+    const growY = y => {
+      if (inkR > inkL && y === y0+first) return Math.max(0,y-Math.ceil(dp));
+      if (inkR > inkL && y === y0+last) return Math.min(p.h,y+Math.ceil(dp));
+      return y;
+    };
+    const growBands = bands.map(original => {
+      const y = growY(original.y);
+      const band = {...original, y, h:growY(original.y+original.h)-y};
+      const isRim = inkR <= inkL || original.y !== y0+first;
+      function cleanCut(left) {
+        const preferred = left ? band.a-x0 : x0+c.w-band.b;
+        const maxDepth = isRim ? mid : Math.min(mid,Math.max(1,preferred));
+        const minDepth = Math.min(maxDepth,isRim ? cap : margin+Math.ceil(arcInset(radius,
+          Math.min(depthAt(band.y-y0),depthAt(band.y+band.h-1-y0)))));
+        // Prefer the middle of broad empty padding; in a narrow flank find the
+        // best matching column pair without crossing the text.
+        const target = isRim ? Math.min(mid,cap+guard) : (minDepth+maxDepth)/2;
+        let best = minDepth, low = Infinity;
+        for (let d = minDepth; d <= maxDepth; d++) {
+          const cut = left ? x0+d : x0+c.w-d;
+          let cost = 0;
+          for (let v = band.y; v < band.y+band.h; v++) {
+            const i = offset(pixels,cut,v);
+            for (let k = 0; k < 4; k++) {
+              const f = strip.data[4*v+k];
+              cost += (pixels.data[i-4+k]-f)**2 + (pixels.data[i+k]-f)**2;
+            }
+          }
+          if (cost < low || (cost === low && Math.abs(d-target)<Math.abs(best-target))) {low=cost;best=d;}
+        }
+        return left ? x0+best : x0+c.w-best;
+      }
+      return {...band,a:cleanCut(true),b:cleanCut(false)};
+    }).filter(band => band.h > 0);
+    if (restored.photo) photoCovers.set(im,{rect:p,result:back});
+    return {room,bands:shared?bands:cuts,growBands,sprite,body,tile:tile.canvas,fringeImage,chromaGround,pair:restored.pair};
+  }
+
+  function minLen(det,lay) {
+    return 1 - 2*lay.room/det.chip.w;
+  }
+
+  // Where an image point inside det.patch lands in drawPatch's layer at this length, before
+  // scaling by k: cutLayer's column shift for the point's row. Lettering and a count badge sit
+  // in the kept span [a,b) of their band, so they move by the band's left shift only.
+  function mapPoint(det,lay,len,x,y) {
+    const p=det.patch, delta=outWidth(det,lay,len)-p.w, left=Math.floor(delta/2), u=x-p.x, v=y-p.y;
+    const band=delta ? (delta>0 ? lay.growBands : lay.bands).find(b => v>=b.y && v<b.y+b.h) : null;
+    if (!band) return {x:u+delta/2,y:v};
+    const {a,b}=band;
+    if (delta>0) return {x:u<a ? u : u<b ? u+left : u+delta, y:v};
+    return {x:u<a+left ? u : u<a ? a+left : u<b ? u+left : u<b-(delta-left) ? b+left : u+delta, y:v};
+  }
+
+  function outWidth(det,lay,len) {
+    return det.patch.w + Math.round(det.chip.w*Math.max(minLen(det,lay),len)) - det.chip.w;
+  }
+
+  function cutLayer(sprite,tile,g,lay,p,width) {
+    const delta=width-p.w;
+    if (!delta) return sprite.canvas;
+    if (g.canvas.width !== width) g.canvas.width = width;
+    if (g.canvas.height !== p.h) g.canvas.height = p.h;
+    g.clearRect(0,0,width,p.h);
+    g.imageSmoothingEnabled = false;
+    const left = Math.floor(delta/2), right = delta-left;
+    for (const {y,h,a,b} of delta > 0 ? lay.growBands : lay.bands) {
+      let dest = 0;
+      function slice(start,n) {
+        if (n > 0) { g.drawImage(sprite.canvas,start,y,n,h,dest,y,n,h); dest += n; }
+      }
+      function insert(n) {
+        if (n > 0) {
+          if (tile) g.drawImage(tile,0,y,1,h,dest,y,n,h);
+          else { g.fillStyle='rgb(128,128,128)';g.fillRect(dest,y,n,h); }
+          dest += n;
+        }
+      }
+      slice(0,a+Math.min(0,left));
+      insert(left);
+      slice(a,b-a);
+      insert(right);
+      const tail = b-Math.min(0,right);
+      slice(tail,p.w-tail);
+    }
+    return g.canvas;
+  }
+
+  let work,fringeWork;
+  // plain: skip the per-pixel fringe pass (used only while a pair chip is being dragged; the caller repaints exactly on release).
+  // over: covers of chips nested in this one and edited on their own (e.g. a count badge), as [canvas, image x, image y].
+  // They replace the nested chip's original pixels inside this body, so a moved, resized or hidden badge leaves no copy behind.
+  function drawPatch(ctx,src,det,lay,len,dx,dy,k,plain,over) {
+    const p=det.patch, width=outWidth(det,lay,len), sprite=lay.sprite;
+    sprite.save();sprite.clip(lay.body);sprite.globalCompositeOperation='copy';
+    sprite.drawImage(src,p.x,p.y,p.w,p.h,0,0,p.w,p.h);
+    if (over && over.length) {
+      sprite.globalCompositeOperation='source-over';
+      for (const [c,x,y] of over) sprite.drawImage(c,x-p.x,y-p.y);
+    }
+    sprite.restore();
+    const layer=cutLayer(sprite,lay.tile,work??=raster(1,1),lay,p,width);
+    const w=width*k,h=p.h*k;
+    if (!plain && lay.fringeImage && ctx.getTransform().isIdentity && ctx.globalCompositeOperation==='source-over' &&
+        ctx.globalAlpha===1) {
+      const left=Math.max(0,Math.floor(dx)), top=Math.max(0,Math.floor(dy));
+      const cw=Math.min(ctx.canvas.width,Math.ceil(dx+w))-left, ch=Math.min(ctx.canvas.height,Math.ceil(dy+h))-top;
+      if (cw<=0 || ch<=0) return;
+      const ground=ctx.getImageData(left,top,cw,ch).data;
+      if (ground.some((v,i)=>i%4===3 && v===255)) {
+        const fringe=cutLayer(lay.fringeImage,null,fringeWork??=raster(1,1),lay,p,width);
+        const g=raster(cw,ch);
+        g.imageSmoothingEnabled=ctx.imageSmoothingEnabled;
+        g.drawImage(fringe,dx-left,dy-top,w,h);
+        const signed=g.getImageData(0,0,cw,ch).data;
+        g.clearRect(0,0,cw,ch);g.drawImage(layer,dx-left,dy-top,w,h);
+        const rgba=g.getImageData(0,0,cw,ch), data=rgba.data;
+        const alpha=lay.chromaGround && data.filter((_,i)=>i%4===3);
+        const step=Math.max(1,Math.round(k));
+        for (let i=0;i<data.length;i+=4) {
+          if (ground[i+3]!==255 || !signed[i+3]) continue;
+          const a=data[i+3]/255;
+          const u=(i/4)%cw,v=Math.floor(i/(4*cw));
+          const plane=alpha && lay.chromaGround[clamp(Math.floor((v+top-dy)/k),0,p.h-1)];
+          let chroma=0, grey=0;
+          if (plane) {
+            const r=ground[i]-plane[0],g=ground[i+1]-plane[1],b=ground[i+2]-plane[2];
+            if (Math.max(r,g,b)-Math.min(r,g,b)>8) {
+              // JPEG colour covers a wider footprint than luma. Only the
+              // chromatic part of a changed destination uses this coverage.
+              grey=0.299*r+0.587*g+0.114*b;
+              let sum=0;
+              for (let y=-1;y<=1;y++) for (let x=-1;x<=1;x++)
+                sum+=alpha[clamp(v+y*step,0,ch-1)*cw+clamp(u+x*step,0,cw-1)]*(x?1:2)*(y?1:2);
+              chroma=a-sum/(16*255);
+            }
+          }
+          if (!chroma && signed[i]===128 && signed[i+1]===128 && signed[i+2]===128) continue;
+          for (let n=0;n<3;n++) {
+            const residual=(signed[i+n]-128)*signed[i+3]/255;
+            data[i+n]=a*data[i+n]+(1-a)*ground[i+n]+residual+(chroma?chroma*(ground[i+n]-plane[n]-grey):0);
+          }
+          data[i+3]=255;
+        }
+        g.putImageData(rgba,0,0);ctx.drawImage(g.canvas,left,top);
+        return;
+      }
+    }
+    ctx.drawImage(layer,dx,dy,w,h);
+  }
+
+  // If the hole hides one end of a track, locate its axis from the exposed
+  // horizontal rims near the hole. Only copy the opposite cap.
+  function trackAxis(im, rect, strips, flip, dp) {
+    const left = flip ? im.width - endX(rect) : rect.x, right = left + rect.w;
+    const nativeX = x => flip ? im.width - 1 - x : x;
+    const [donorL,donorR] = strips[flip ? 1 : 0];
+    const entry = flip ? nativeX(donorL) : donorR-1;
+    const axes = [], thickness = Math.max(2, Math.ceil(4 * dp));
+    const run = Math.max(2, Math.round(1.5 * dp));
+    const bandDepth = Math.min(Math.ceil(rect.h / 3), Math.ceil(18 * dp));
+    // After measuring the shadow, the rectangle can include the track lip.
+    // Look on both sides of its top and bottom, where the end is exposed.
+    const probe = Math.max(2, Math.round(1.5 * dp));
+    for (let n = -Math.ceil(3*dp); n < bandDepth; n++) for (const upper of [true,false]) {
+      const y = upper ? rect.y+n : endY(rect)-1-n, outside = y+(upper ? -probe : probe);
+      if (Math.min(y,outside) < 0 || Math.max(y,outside) >= im.height) continue;
+      const [a,b] = strips.map(([l,r]) => rowColor(im, y, l, r, 11));
+      const bg = flip ? a : b, band = flip ? b : a;
+      const diff = band.map((v, c) => v - bg[c]);
+      const contrast = Math.max(...diff.map(Math.abs));
+      if (contrast < 6 || left < thickness) continue;
+      // A flat card interior can have exactly the same horizontal span as a
+      // pill. Require a vertical edge, at the same y, all the way into the hole.
+      let connected = true;
+      for (let x = Math.min(entry,left-thickness); x <= left+1; x++) {
+        const col = nativeX(x);
+        if (distance(im.data,offset(im,col,y),band) > Math.max(4,0.18*contrast) ||
+            distance(im.data,offset(im,col,outside),bg) > 0.65*contrast) {
+          connected = false;
+          break;
+        }
+      }
+      if (!connected) continue;
+      const half = diff.reduce((s, v) => s + v*v, 0) / 2;
+      const inTrack = x => {
+        const i = offset(im, nativeX(x), y);
+        return (im.data[i]-bg[0])*diff[0] + (im.data[i+1]-bg[1])*diff[1] +
+          (im.data[i+2]-bg[2])*diff[2] > half;
+      };
+      let from = -1, to = -1, count = 0;
+      for (let x = left - thickness; x >= 0; x--) {
+        count = inTrack(x) ? 0 : count + 1;
+        if (count === run) { from = x + run; break; }
+      }
+      count = 0;
+      let outsideRun = 0, seenOutside = false;
+      for (let x = Math.min(im.width-1, right + 2*thickness); x >= Math.max(0, right - rect.h); x--) {
+        if (!inTrack(x)) {
+          if (++outsideRun >= run) seenOutside = true;
+          count = 0;
+        } else {
+          outsideRun = 0;
+          if (seenOutside && ++count === run) { to = x + run - 1; break; }
+        }
+      }
+      if (from >= 0 && to >= 0 && from + rect.h < left) axes.push({sum: from+to, from, y, upper, contrast});
+    }
+    if (axes.length < 2) return null;
+    const peak = Math.max(...axes.map(a => a.contrast));
+    const strong = axes.filter(a => a.contrast >= peak*0.6);
+    const sum = median(strong.map(a => a.sum));
+    const halves = [axes.filter(a => a.upper),axes.filter(a => !a.upper)];
+    if (halves.some(h => !h.length)) return null;
+    const rimAxes = halves.map(h => median(h.map(a => a.sum)));
+    let rims = axes.filter(a => Math.abs(a.sum-sum) <= 2*dp);
+    const coherent = Math.abs(rimAxes[0]-rimAxes[1]) <= 2*dp &&
+      rims.length >= Math.max(2,axes.length/2) && rims.some(a => a.upper) && rims.some(a => !a.upper);
+    let guesses = [sum];
+    if (!coherent) {
+      // A soft shadow crosses the outside-colour threshold beyond the lower
+      // rim. Each horizontal rim still locates the clean donor cap. Test both
+      // candidate axes against the observed gradients around the target end.
+      if (halves.some(h => h.length < 2)) return null;
+      guesses = rimAxes;
+      rims = axes.filter(a => Math.abs(a.sum-guesses[a.upper?0:1]) <= 2*dp);
+    }
+    const top = Math.min(...rims.map(a => a.y)), bottom = Math.max(...rims.map(a => a.y));
+    const radius = (bottom-top+1)/2;
+    const tip = median(rims.map(({from,y}) => {
+      const dy = y-(top+bottom)/2;
+      return from-radius+Math.sqrt(Math.max(0,radius*radius-dy*dy));
+    }));
+    // A shadow can move a threshold crossing by a pixel. Align the actual
+    // gradients at the exposed outer curve before reflecting the other end.
+    const grad = (x,y,k) => im.data[offset(im,nativeX(x+1),y)+k]-im.data[offset(im,nativeX(x-1),y)+k];
+    const shift = Math.ceil(dp), width = Math.ceil(2*dp);
+    let axis = sum, lowest = Infinity;
+    for (const guess of guesses) for (let delta = -shift; delta <= shift; delta++) {
+      const errors = [];
+      for (let y = top+1; y < bottom; y += Math.max(1,Math.round(dp))) {
+        const dy = y-(top+bottom)/2, edge = Math.round(tip+radius-Math.sqrt(radius*radius-dy*dy));
+        let mismatch = 0, strength = 0;
+        for (let x = edge-width; x <= edge+width; x++) {
+          const opposite = guess+delta-x;
+          if (Math.min(x,opposite) < 1 || Math.max(x,opposite) >= im.width-1) continue;
+          for (let k = 0; k < 3; k++) {
+            const a = grad(x,y,k), b = grad(opposite,y,k);
+            if (!coherent && Math.abs(a)<3) continue;
+            strength += coherent ? Math.abs(a) : (Math.abs(a)+Math.abs(b))/2;
+            mismatch += Math.abs(a+b);
+          }
+        }
+        if (strength >= 12) errors.push(mismatch/strength);
+      }
+      if (!errors.length) continue;
+      const cost = median(errors)+0.01*Math.abs(delta);
+      if (cost < lowest) { lowest = cost; axis = guess+delta; }
+    }
+    if (!coherent && lowest >= 0.8) return null;
+    return {sum:!coherent || lowest < 0.65 ? axis : sum, top, bottom, radius, tip};
+  }
+
+  // On the exposed straight portion, columns carrying a glyph depart from the
+  // surface between the two text-free shoulders. Only clean columns supply rows.
+  function trackFill(im, rim, left, nativeX, dp) {
+    const x0 = Math.ceil(rim.tip+rim.radius+2*dp), x1 = left-Math.ceil(2*dp);
+    if (x1 <= x0) return null;
+    const xs = [], count = Math.min(49,x1-x0);
+    for (let j = 0; j < count; j++) xs.push(nativeX(x0+Math.floor((j+0.5)*(x1-x0)/count)));
+    const color = (columns,y) => [0,1,2].map(k => median(columns.map(x => im.data[offset(im,x,y)+k])));
+    const inset = Math.max(2,Math.round(0.28*rim.radius));
+    const y0 = rim.top+inset, y1 = rim.bottom-inset;
+    if (y1 <= y0) return null;
+    const a = color(xs,y0), b = color(xs,y1);
+    const expected = y => a.map((v,k) => v+(b[k]-v)*(y-y0)/(y1-y0));
+    let clean = xs;
+    for (let y = y0; y <= y1; y += Math.max(1,Math.round(dp))) {
+      const fill = expected(y);
+      clean = clean.filter(x => distance(im.data,offset(im,x,y),fill) <= 6);
+    }
+    return y => {
+      if (clean.length) return color(clean,y);
+      return y >= y0 && y <= y1 ? expected(y).map(Math.round) : color(xs,y);
+    };
+  }
+
+  // Measure the penumbra on the straight, uncovered part of the track.
+  // Top, side and bottom profiles differ for an offset drop shadow. Median
+  // samples across and along each edge suppress the local JPEG block phase.
+  function trackShadow(im, chip, rows, firstY, nativeX, flip, dp) {
+    const left = flip ? im.width-endX(chip) : chip.x, data = im.data;
+    const cx = left+chip.w/2, cy = chip.y+chip.h/2;
+    const near = Math.max(2,Math.round(dp)), reach = Math.ceil(20*dp);
+    const profiles = [];
+    function sample(x,y,values) {
+      const row = rows[y-firstY];
+      if (!row || x<0 || x>=im.width) return;
+      const fill=row.fill, sum=fill[0]+fill[1]+fill[2], i=offset(im,nativeX(x),y);
+      if (sum) values.push(1-(data[i]+data[i+1]+data[i+2])/sum);
+    }
+    for (let d=0; d<=reach; d++) {
+      const top=[], side=[], bottom=[];
+      for (let j=-3; j<=3; j++) {
+        const x=Math.round(cx+chip.w*0.04*j), y=Math.round(cy+chip.h*0.026*j);
+        for (let s=-1; s<=1; s++) {
+          sample(x,chip.y-1-d+s,top);
+          sample(x,endY(chip)+d+s,bottom);
+          sample(left-1-d+s,y,side);
+        }
+      }
+      profiles.push([top,side,bottom].map(values => values.length ? clamp(median(values),0,0.65) : 0));
+    }
+    // Require persistent darkening outside the antialiasing, independently
+    // of differences between two otherwise clean captured curves.
+    const band=profiles.slice(near,3*near+1);
+    if ([0,1,2].every(k => median(band.map(p => p[k])) < 0.017)) return null;
+    return (x,y,d) => {
+      const p=profiles[clamp(Math.round(d),0,reach)];
+      const dx=Math.max(0,Math.abs(x+0.5-cx)-(chip.w-chip.h)/2), dy=y+0.5-cy;
+      const wy=Math.abs(dy)/Math.max(1,Math.hypot(dx,dy));
+      return p[1]+wy*(p[dy<0?0:2]-p[1]);
+    };
+  }
+
+  // A track has a visible matching cap and a continuous rim entering the hole.
+  // Wider strips are used only to verify that geometry, not as general donors.
+  function trackBackground(im, rect, y0, y1, dp, chip, chipRadius, keepObserved) {
+    const gap = Math.max(2, Math.round(8*dp)), reach = Math.max(gap+3, Math.round(22*dp));
+    const right = endX(rect), step = Math.max(1, Math.round(dp));
+    const strips = [[Math.max(0, rect.x-reach), rect.x-gap],
+      [right+gap, Math.min(im.width, right+reach)]];
+    if (strips[0][1]-strips[0][0] < 3) strips[0] = [0, Math.floor(rect.x/2)];
+    if (strips[1][1]-strips[1][0] < 3) strips[1] = [Math.ceil((right+im.width)/2), im.width];
+    if (strips.some(([l,r]) => r-l < 3)) return null;
+    let different = 0;
+    for (let y = rect.y; y < endY(rect); y += step) {
+      const [a,b] = strips.map(([l,r]) => rowColor(im, y, l, r, 9));
+      if (a.some((v,k) => Math.abs(v-b[k]) >= 6)) different++;
+      if (different >= 2) break;
+    }
+    if (different < 2) return null;
+    for (const flip of [false,true]) {
+      const rim = trackAxis(im, rect, strips, flip, dp);
+      if (!rim) continue;
+      const nativeX = x => flip ? im.width-1-x : x;
+      const left = flip ? im.width-right : rect.x;
+      const fillAt = trackFill(im,rim,left,nativeX,dp);
+      if (!fillAt) continue;
+      const [l,r] = strips[flip ? 0 : 1];
+      const firstY = Math.min(y0,rim.top), lastY = Math.max(y1,rim.bottom+1);
+      const rows = Array.from({length: lastY-firstY}, (_,i) => {
+        const y = firstY+i;
+        return {fill:fillAt(y), outside:rowColor(im,y,l,r,13)};
+      });
+      const shade = trackShadow(im,chip,rows,firstY,nativeX,flip,dp);
+      const radii = [chipRadius,chipRadius,chipRadius,chipRadius];
+      const midX = rim.tip+rim.radius, midY = (rim.top+rim.bottom)/2, feather = 3*dp;
+      const edge = (y,radius) => midX-Math.sqrt(Math.max(0,radius*radius-(y-midY)*(y-midY)));
+      // Keep the cap's antialiasing and shading within the observed rim palette.
+      // Measure both full rims even when the requested output starts just
+      // inside one of them.
+      const palette = rows.slice(rim.top-firstY,rim.bottom-firstY+1);
+      // A horizontal reflection about a block boundary preserves JPEG luma
+      // and subsampled chroma phase. Only consult a second donor when the
+      // phase differs and both exposed horizontal rims have the same finish.
+      const alternate = (rim.sum+1)%16 !== 0 && palette.every((row,j) =>
+        row.fill.every((v,k) => Math.abs(v-palette[palette.length-1-j].fill[k])<=4));
+      const limits = [0,1,2].map(k => {
+        const values = palette.flatMap(row => [row.fill[k],row.outside[k]]);
+        const lo = Math.min(...values), hi = Math.max(...values), slack = Math.max(6,(hi-lo)*0.65);
+        return [lo-slack,hi+slack];
+      });
+      for (let j = 0; j < rows.length; j++) {
+        const y = firstY+j, row = rows[j];
+        // The interval spans only the outside-to-fill transition. Stop as soon
+        // as the inside surface resumes, even if there is more ink on this row.
+        row.start = Math.max(0,Math.floor(edge(y,rim.radius+feather)));
+        row.end = Math.min(left,Math.ceil(edge(y,Math.max(0,rim.radius-feather))));
+        let entered = false, flat = 0;
+        for (let col = row.start; col < row.end; col++) {
+          const i = offset(im,nativeX(col),y);
+          if (distance(im.data,i,row.outside) > 3) entered = true;
+          flat = entered && distance(im.data,i,row.fill) <= 2 ? flat+1 : 0;
+          if (flat >= Math.max(2,Math.ceil(dp))) { row.end = col-flat+1; break; }
+        }
+      }
+      for (const [j,row] of rows.entries()) {
+        row.cap = [];
+        for (let col=row.start; col<row.end; col++) {
+          const i = offset(im,nativeX(col),firstY+j);
+          row.cap.push(limits.every(([lo,hi],k) => im.data[i+k] >= lo && im.data[i+k] <= hi) ?
+            im.data.subarray(i,i+3) : row.fill);
+        }
+      }
+      const colorAt = (col,row) => col < row.start ? row.outside : col >= row.end ? row.fill : row.cap[col-row.start];
+      const shoulder = chip.y+Math.round(chip.h*0.18);
+      const bodyColor = rowColor(im,shoulder,chip.x+Math.floor(chip.w/4),chip.x+Math.ceil(3*chip.w/4),13);
+      const ink = bodyColor.map((v,k) => v-rows[shoulder-firstY].fill[k]);
+      const norm = Math.max(1,ink.reduce((s,v) => s+Math.abs(v),0));
+      const inkSignal = (at,back) => ink.reduce((s,v,k) => s+v*(im.data[at+k]-back[k]),0)/norm;
+      const hop = Math.max(1,Math.round(dp));
+      function localShade(x,y,fallback) {
+        const samples = [];
+        for (let v=y-hop; v<=y+hop; v+=hop) for (let u=x-hop; u<=x+hop; u+=hop) {
+          if (v<firstY || v>=lastY || u<0 || u>=im.width || outlineDistance(chip,radii,u,v)<1) continue;
+          const back=colorAt(rim.sum-nativeX(u),rows[v-firstY]), at=offset(im,u,v);
+          const sum=back[0]+back[1]+back[2];
+          if (sum) samples.push(1-(im.data[at]+im.data[at+1]+im.data[at+2])/sum);
+        }
+        return samples.length ? clamp(median(samples),0,0.6) : fallback;
+      }
+      return (x,y,rgb) => {
+        const nx = nativeX(x), col = rim.sum-nx, row = rows[y-firstY];
+        let base = colorAt(col,row);
+        const d = outlineDistance(chip,radii,x,y);
+        const depth = rim.radius-Math.hypot(Math.max(0,midX-col),y-midY);
+        const i = offset(im,x,y);
+        // Extent measurement needs the uncovered reference on both sides of
+        // the penumbra. Only the final cover selects native exterior pixels.
+        if ((!shade || keepObserved) && depth <= 2*dp+1) {
+          if (!shade) {
+            const across = offset(im,clamp(2*chip.x+chip.w-1-x,0,im.width-1),y);
+            if (d > 1 || (d >= -1.5 && inkSignal(i,base) <= 3.5) || (d > 0.5 && inkSignal(across,row.fill) <= 3)) {
+              for (let k = 0; k < 3; k++) rgb[k] = im.data[i+k];
+              return;
+            }
+            if (depth > dp+1) base = row.fill;
+          } else if (d > 0.5) {
+            // Estimate the target-side opacity over a neighbourhood. Comparing
+            // two single JPEG pixels on opposite curves confounds block phase
+            // with shade. Combine the local estimate with the clean flank.
+            const paired = shade(nx,y,d), local = localShade(x,y,paired);
+            const level = Math.max(base[0],base[1],base[2]);
+            const deficit = Math.max(base[0]-im.data[i],base[1]-im.data[i+1],base[2]-im.data[i+2]);
+            // Dark page pixels can quantise to the original colour while a
+            // light lip at the same distance still carries measurable shade.
+            // On the lip, a small relative but coherent attenuation can still
+            // be visible on a bright material. On flat exterior, also account
+            // for the nearby penumbra in the same JPEG block.
+            const shadedLip = depth >= -dp && deficit > 3 && deficit < level*0.12;
+            const blockShade = depth < -feather && d <= 4*dp && shade(nx,y,Math.max(0,d-4))*level > 0.5;
+            const cleanExterior = depth < 0 && d > 4*dp && deficit <= 3 &&
+              (local*level <= 1.2 || y < rim.top || y > rim.bottom);
+            if (d>2*dp && !shadedLip && !blockShade && paired*level <= (cleanExterior ? 2 : 1.1) &&
+                (depth<0 || (local*level<1.4 && deficit<=3))) {
+              for (let k=0; k<3; k++) rgb[k]=im.data[i+k];
+              return;
+            }
+            if (alternate && col>=row.start && col<row.end) {
+              const otherY = rim.top+rim.bottom-y, other = rows[otherY-firstY];
+              const mate = other && colorAt(col,other);
+              const alpha = (paired+2*local)/3;
+              for (let k=0; k<3; k++) {
+                if (!mate || Math.abs(row.fill[k]-other.fill[k])>3) { rgb[k]=base[k]; continue; }
+                // Both samples are from the clean cap. The target can select
+                // a colour between them only away from the chip's own edge.
+                const lo=Math.min(base[k],mate[k]), hi=Math.max(base[k],mate[k]);
+                const hint=d>dp ? clamp(im.data[i+k]/(1-alpha),lo,hi) : mate[k];
+                rgb[k]=Math.round((base[k]+hint)/2);
+              }
+              return;
+            }
+          }
+        }
+        for (let k = 0; k < 3; k++) rgb[k] = base[k];
+      };
+    }
+    return null;
+  }
+
+  // Look only in the band outside the chip. Smooth samples on opposite sides
+  // of an edge belong to different components even when both sides are flat.
+  function gapSamples(im, chip, r, dp) {
+    const step = Math.max(2,Math.round(1.5*dp)), reach = Math.ceil(20*dp);
+    const x0 = Math.ceil(Math.max(0,chip.x-reach)/step)*step;
+    const y0 = Math.ceil(Math.max(0,chip.y-reach)/step)*step;
+    const x1 = Math.min(im.width-1,endX(chip)+reach), y1 = Math.min(im.height-1,endY(chip)+reach);
+    const stride = Math.max(0,Math.floor((x1-x0)/step)+1)+2;
+    const cells = new Array(stride*(Math.max(0,Math.floor((y1-y0)/step)+1)+2));
+    const cx = chip.x+chip.w/2, cy = chip.y+chip.h/2, half = Math.floor(step/2);
+    const radii = [r,r,r,r];
+    let nearest = null, nearestDist = Infinity;
+    for (let y = y0, row = 1; y <= y1; y += step, row++) {
+      for (let x = x0, col = 1; x <= x1; x += step, col++) {
+        const d = outlineDistance(chip,radii,x,y);
+        if (d < dp || d > reach) continue;
+        const i = offset(im,x,y), point = {x,y,i,d};
+        if (d < nearestDist) { nearest = point; nearestDist = d; }
+        const l = offset(im,Math.max(0,x-half),y), h = offset(im,Math.min(im.width-1,x+half),y);
+        const t = offset(im,x,Math.max(0,y-half)), b = offset(im,x,Math.min(im.height-1,y+half));
+        if (difference(im.data,l,h) > 3 || difference(im.data,t,b) > 3 ||
+            difference(im.data,i,l) > 3 || difference(im.data,i,t) > 3) continue;
+        cells[row*stride+col] = point;
+      }
+    }
+    let best = [], bestScore = 0;
+    for (let start = stride+1; start < cells.length-stride; start++) {
+      if (!cells[start]) continue;
+      const queue = [start], points = [cells[start]], proximity = new Float32Array(32);
+      cells[start] = null;
+      for (let j = 0; j < queue.length; j++) {
+        const p = points[j], index = queue[j];
+        const angle = Math.atan2((p.y+0.5-cy)/chip.h,(p.x+0.5-cx)/chip.w);
+        const bin = Math.min(31,Math.floor(32*(angle/(2*Math.PI)+0.5)));
+        proximity[bin] = Math.max(proximity[bin],1/(1+p.d/(3*dp)));
+        for (const n of [index-1,index+1,index-stride,index+stride]) {
+          const q = cells[n];
+          if (!q || difference(im.data,p.i,q.i) > 4) continue;
+          // Check the pixels between grid nodes too, including a one-pixel
+          // outline between two surfaces with almost the same fill colour.
+          const increment = (q.i-p.i)/step;
+          let i = p.i+increment;
+          for (; i !== q.i; i += increment) {
+            if (difference(im.data,p.i,i) > 3 || difference(im.data,q.i,i) > 3) break;
+          }
+          if (i !== q.i) continue;
+          cells[n] = null;
+          points.push(q); queue.push(n);
+        }
+      }
+      // Coverage close to the outline matters more than the area of a large
+      // page behind a small card. A thin rim supplies little nearby surface.
+      const score = proximity.reduce((sum,v) => sum+v*v,0)*Math.min(1,points.length/16);
+      if (score > bestScore) { best = points; bestScore = score; }
+    }
+    return best.length ? best : [nearest || {x:chip.x,y:chip.y,i:offset(im,chip.x,chip.y)}];
+  }
+
+  // Fit a plane to the connected samples with the most agreeing colours.
+  // Smooth parts of a shadow can join the surface at its outer edge. They
+  // must not tilt the model of an otherwise flat or evenly shaded material.
+  function surfaceModel(im, points) {
+    const origin = points[0], data = im.data;
+    const bins = new Map(), bounds = points.reduce((b,p) => [
+      Math.min(b[0],p.x),Math.max(b[1],p.x),Math.min(b[2],p.y),Math.max(b[3],p.y)
+    ],[origin.x,origin.x,origin.y,origin.y]);
+    let mode = origin, peak = 0, flat = null, brightest = -1;
+    for (const p of points) {
+      const i = p.i, key = data[i] << 16 | data[i+1] << 8 | data[i+2];
+      let bin = bins.get(key);
+      if (!bin) { bin = {count:0,corners:0}; bins.set(key,bin); }
+      const u = (p.x-bounds[0])/Math.max(1,bounds[1]-bounds[0]);
+      const v = (p.y-bounds[2])/Math.max(1,bounds[3]-bounds[2]);
+      if ((u < 0.35 || u > 0.65) && (v < 0.35 || v > 0.65))
+        bin.corners |= 1 << ((u > 0.5 ? 1 : 0)+(v > 0.5 ? 2 : 0));
+      if (++bin.count > peak) { peak = bin.count; mode = p; }
+      // Between several shadows, the untouched flat colour can be less
+      // frequent than the penumbra. It recurs in every quadrant of the gap.
+      const light = data[i]+data[i+1]+data[i+2];
+      if (bin.corners === 15 && bin.count >= Math.max(4,points.length/12) && light > brightest) {
+        flat = p; brightest = light;
+      }
+    }
+    if (flat || peak > points.length/2) {
+      const i = (flat || mode).i;
+      return (x,y,rgb) => { for (let k = 0; k < 3; k++) rgb[k] = data[i+k]; };
+    }
+
+    // Fit the slope away from the penumbra. Refit after rejecting residual
+    // shading and JPEG noise; an 8-bit ramp has about one level of dither.
+    const reach = points.reduce((far,p) => Math.max(far,p.d),0);
+    let samples = points.filter(p => p.d >= reach*0.45);
+    let mx, my, plane;
+    for (let pass = 0; pass < 3; pass++) {
+      mx = 0; my = 0;
+      for (const p of samples) { mx += p.x; my += p.y; }
+      mx /= samples.length; my /= samples.length;
+      const totals = [[0,0,0],[0,0,0],[0,0,0]];
+      let xx = 0, xy = 0, yy = 0;
+      for (const p of samples) {
+        const x = p.x-mx, y = p.y-my;
+        xx += x*x; xy += x*y; yy += y*y;
+        for (let k = 0; k < 3; k++) {
+          const z = data[p.i+k], t = totals[k];
+          t[0] += z; t[1] += x*z; t[2] += y*z;
+        }
+      }
+      const det = xx*yy-xy*xy;
+      plane = totals.map(([sum,zx,zy]) => [sum/samples.length,
+        det > 1 ? (zx*yy-zy*xy)/det : (xx ? zx/xx : 0),
+        det > 1 ? (zy*xx-zx*xy)/det : (xx || !yy ? 0 : zy/yy)]);
+      if (pass === 2) break;
+      const errors = samples.map(p => Math.max(...plane.map(([v,dx,dy],k) =>
+        Math.abs(data[p.i+k]-v-dx*(p.x-mx)-dy*(p.y-my)))));
+      const cutoff = Math.max(1,median(errors.slice()));
+      const clean = samples.filter((_,i) => errors[i] <= cutoff);
+      if (clean.length < 4 || clean.length === samples.length) break;
+      samples = clean;
+    }
+    return (x,y,rgb) => {
+      for (let k = 0; k < 3; k++) {
+        const [v,dx,dy] = plane[k];
+        rgb[k] = clamp(Math.round(v+dx*(x-mx)+dy*(y-my)),0,255);
+      }
+    };
+  }
+
+  function background(im, y0, y1, dp, chip, radius, keepObserved) {
+    const seed = clipped(im,chip.x-2*dp,chip.y-dp,endX(chip)+2*dp,endY(chip)+4*dp);
+    const track = trackBackground(im,seed,y0,y1,dp,chip,radius,keepObserved);
+    if (track) track.track=true;
+    return track || surfaceModel(im,gapSamples(im,chip,radius,dp));
+  }
+
+  function photoFootprint(im,c,r,dp,bg,pair) {
+    if (bg.track || pair) return null;
+    // Measure curvature *along* three strips outside each edge. A linear
+    // ramp cancels in the second difference. A caption or an adjacent chip
+    // can interrupt one strip without supplying texture all around the body.
+    const span=Math.max(1,Math.round(3*dp)), step=Math.max(1,Math.round(2*dp));
+    let textured=0, available=0;
+    for (const horizontal of [true,false]) for (const sign of [-1,1]) {
+      const edge=horizontal ? (sign<0?c.y:endY(c)) : (sign<0?c.x:endX(c));
+      const start=horizontal?c.x:c.y, end=horizontal?endX(c):endY(c);
+      const stride=horizontal?4:4*im.width;
+      let rough=0, count=0;
+      for (const d of [4,6,8]) {
+        const pos=edge+(sign<0?-1:0)+sign*Math.round(d*dp);
+        if (pos<0 || pos>=(horizontal?im.height:im.width)) continue;
+        for (let u=start+span; u<end-span; u+=step) {
+          const i=horizontal?offset(im,u,pos):offset(im,pos,u);
+          for (let k=i; k<i+3; k++) {
+            if (Math.abs(im.data[k-span*stride]+im.data[k+span*stride]-2*im.data[k])>=3) {
+              rough++; break;
+            }
+          }
+          count++;
+        }
+      }
+      if (count>=6) { available++; if (rough>=.30*count) textured++; }
+    }
+    if (textured<2 || textured<Math.min(3,available)) return null;
+
+    // Measure attenuation across independent parts of the lower edge. A
+    // change of material or an unstable outer colour cannot size the shadow.
+    const losses=[], sectors=new Set(), inset=Math.min(r,c.w/3);
+    const rows=[2,4,7,9].map(d=>endY(c)+Math.round(d*dp));
+    if (rows[3]<im.height) for (let n=0; n<20; n++) {
+      const x=c.x+Math.floor(inset+(c.w-2*inset)*(n+.5)/20);
+      const [near,mid,far,outer]=rows.map(y=>offset(im,x,y));
+      const a=im.data, peak=Math.max(a[far],a[far+1],a[far+2]);
+      if (peak<44 || difference(a,far,outer)>15) continue;
+      const energy=a[far]**2+a[far+1]**2+a[far+2]**2;
+      const transmission=i=>(a[i]*a[far]+a[i+1]*a[far+1]+a[i+2]*a[far+2])/energy;
+      const t=transmission(near), m=transmission(mid);
+      if (m>1.035 || t>m+.035 || [0,1,2].some(k=>Math.abs(a[near+k]-t*a[far+k])>6)) continue;
+      losses.push(1-t); sectors.add(n>>2);
+    }
+    const strong=sectors.size>=2 && median(losses)>.08;
+    const pad=Math.ceil((strong?6:3.5)*dp), drop=Math.ceil((strong?2:1)*dp);
+    return {x:c.x-pad,y:c.y-pad+drop,w:c.w+2*pad,h:c.h+2*pad,r:Math.min(r,c.w/2,c.h/2)+pad};
+  }
+
+  function includePhotoShadow(im,p,hole) {
+    const right=Math.min(im.width,Math.max(endX(p),endX(hole)));
+    const bottom=Math.min(im.height,Math.max(endY(p),endY(hole)));
+    const x=Math.max(0,Math.min(p.x,hole.x)), y=Math.max(0,Math.min(p.y,hole.y));
+    if (x!==p.x || y!==p.y || right!==endX(p) || bottom!==endY(p))
+      Object.assign(p,{x,y,w:right-x,h:bottom-y});
+  }
+
+  // Match changes in brightness on opposite sides of the hole. A diagonal
+  // edge produces the same change at a displaced position on the far side.
+  function photoDirection(im,hole,dp) {
+    let best=.45, direction=null;
+    for (const horizontal of [true,false]) {
+      const lo=(horizontal?hole.y:hole.x)-1, hi=horizontal?endY(hole):endX(hole);
+      if (lo<0 || hi>=(horizontal?im.height:im.width)) continue;
+      const start=Math.max(0,(horizontal?hole.x:hole.y)-1);
+      const end=Math.min((horizontal?im.width:im.height)-1,horizontal?endX(hole):endY(hole));
+      const step=Math.max(1,Math.round(dp),Math.ceil((end-start)/96));
+      const profiles=[lo,hi].map(pos=>{
+        const light=[], diff=[];
+        for (let u=start; u<=end; u+=step) {
+          const i=horizontal?offset(im,u,pos):offset(im,pos,u);
+          light.push((im.data[i]+2*im.data[i+1]+im.data[i+2])/4);
+          if (light.length>=3) diff.push(light.at(-1)-light.at(-3));
+        }
+        return diff;
+      });
+      const [a,b]=profiles, n=a.length;
+      const energy=v=>Math.max(n*4,v.reduce((sum,q)=>sum+q*q,0));
+      const norm=Math.sqrt(energy(a)*energy(b));
+      for (let shift=1-n; shift<n; shift++) {
+        let dot=0;
+        for (let i=Math.max(0,-shift); i<Math.min(n,n-shift); i++) dot+=a[i]*b[i+shift];
+        if (dot<=best*norm) continue;
+        best=dot/norm;
+        direction=horizontal?[shift*step,hi-lo]:[hi-lo,shift*step];
+      }
+    }
+    return direction;
+  }
+
+  // Continue the first normal step from the exposed photo. At a curved
+  // corner two outside neighbours may belong to different objects. Follow
+  // that observed edge through the penumbra until both sides agree.
+  function photoBoundary(im,box,mask,field,chip,r,dp) {
+    const stride=box.w+2, radii=[r,r,r,r], queue=[];
+    const sides=[[-1,-1,0],[1,1,0],[-stride,0,-1],[stride,0,1]];
+    for (let j=stride+1;j<mask.length-stride-1;j++) {
+      if (mask[j] && sides.some(([s])=>!mask[j+s] && field[4*(j+s)+3])) queue.push(j);
+    }
+    for (let n=0;n<queue.length;n++) {
+      const j=queue[n];
+      if (!mask[j]) continue;
+      const x=box.x+j%stride-1, y=box.y+Math.floor(j/stride)-1, i=offset(im,x,y);
+      const lo=[0,0,0], hi=[255,255,255], sum=[0,0,0];
+      let count=0;
+      for (const [s,dx,dy] of sides) {
+        if (mask[j+s] || !field[4*(j+s)+3]) continue;
+        const near=offset(im,x+dx,y+dy);
+        const far=offset(im,clamp(x+2*dx,0,im.width-1),clamp(y+2*dy,0,im.height-1));
+        const step=difference(im.data,near,far);
+        for (let k=0;k<3;k++) {
+          const v=im.data[near+k], slope=v-im.data[far+k];
+          lo[k]=Math.max(lo[k],v-step); hi[k]=Math.min(hi[k],v+step);
+          sum[k]+=v+.5*clamp(slope,-12,12);
+        }
+        count++;
+      }
+      if (!count) continue;
+      const color=sum.map((v,k)=>Math.round(clamp(v/count,lo[k],hi[k])));
+      const observed=lo.some((v,k)=>v>hi[k]) || color.every((v,k)=>v===im.data[i+k]);
+      if (observed && outlineDistance(chip,radii,x,y)>dp) {
+        mask[j]=0;
+        for (let k=0;k<3;k++) field[4*j+k]=im.data[i+k];
+        for (const [s] of sides) if (mask[j+s]) queue.push(j+s);
+      } else {
+        mask[j]=2;
+        for (let k=0;k<3;k++) field[4*j+k]=color[k];
+      }
+    }
+  }
+
+  // Pull observed colours into successively coarser 2D neighbourhoods.
+  // On the way back, nearby observations take precedence over distant ones.
+  function diffusePhoto(field,mask,stride) {
+    const fine=new Float32Array(field);
+    for (let j=0;j<mask.length;j++) if (mask[j]===1) fine[4*j+3]=0;
+    const levels=[{w:stride,h:mask.length/stride,data:fine}];
+    while (levels.at(-1).w>2 || levels.at(-1).h>2) {
+      const prev=levels.at(-1), w=Math.ceil(prev.w/2), h=Math.ceil(prev.h/2);
+      const data=new Float32Array(4*w*h);
+      for (let y=0,i=0;y<h;y++) for (let x=0;x<w;x++,i+=4) {
+        for (let v=Math.max(0,2*y-1);v<=Math.min(prev.h-1,2*y+1);v++) {
+          for (let u=Math.max(0,2*x-1);u<=Math.min(prev.w-1,2*x+1);u++) {
+            const j=4*(v*prev.w+u), weight=prev.data[j+3]*(u===2*x?2:1)*(v===2*y?2:1);
+            for (let k=0;k<3;k++) data[i+k]+=weight*prev.data[j+k];
+            data[i+3]+=weight;
+          }
+        }
+        if (data[i+3]) for (let k=0;k<3;k++) data[i+k]/=data[i+3];
+        data[i+3]=Math.min(1,data[i+3]/4);
+      }
+      levels.push({w,h,data});
+    }
+    for (let n=levels.length-2;n>=0;n--) {
+      const {w,h,data}=levels[n], coarse=levels[n+1];
+      for (let y=0,i=0;y<h;y++) for (let x=0;x<w;x++,i+=4) {
+        if (data[i+3]===1) continue;
+        const l=x>>1, t=y>>1, r=Math.min((x+1)>>1,coarse.w-1), b=Math.min((y+1)>>1,coarse.h-1);
+        for (let k=0;k<3;k++) {
+          const a=coarse.data;
+          const v=(a[4*(t*coarse.w+l)+k]+a[4*(t*coarse.w+r)+k]+a[4*(b*coarse.w+l)+k]+a[4*(b*coarse.w+r)+k])/4;
+          data[i+k]+= (1-data[i+3])*(v-data[i+k]);
+        }
+      }
+    }
+    for (let j=0;j<mask.length;j++) if (mask[j]===1)
+      for (let k=0;k<3;k++) field[4*j+k]=fine[4*j+k];
+  }
+
+  // Stop the texture search at the image edge or a long straight contrast
+  // step (for example the gutter separating two photographs in a grid).
+  function photoDonorBounds(im,box,reach) {
+    function limit(horizontal,sign) {
+      const start=horizontal?box.x:box.y, span=horizontal?box.w:box.h;
+      const a=horizontal?box.y:box.x, b=horizontal?endY(box):endX(box);
+      const dim=horizontal?im.height:im.width, stride=horizontal?4*im.width:4;
+      let v=sign<0?a:b-1;
+      for (let n=0;n<reach && v+sign>=0 && v+sign<dim;n++) {
+        let edges=0;
+        for (let s=0;s<16;s++) {
+          const u=start+Math.floor((s+.5)*span/16);
+          const i=horizontal?offset(im,u,v):offset(im,v,u);
+          if (difference(im.data,i,i+sign*stride)>12) edges++;
+        }
+        if (edges>=12) break;
+        v+=sign;
+      }
+      return v;
+    }
+    return {l:limit(false,-1),r:limit(false,1),t:limit(true,-1),b:limit(true,1)};
+  }
+
+  // Match small overlapping neighbourhoods to the low-frequency fill.
+  // Transfer their detail after subtracting the local colour and slope,
+  // so a donor cannot impose its illumination or leave a tile boundary.
+  function transferPhotoTexture(im,box,hole,mask,field,dp) {
+    const step=Math.max(3,Math.round(3*dp)), stride=box.w+2, a=im.data;
+    const bounds=photoDonorBounds(im,box,Math.ceil(30*dp)), radii=Array(4).fill(hole.r);
+    const detail=new Float32Array(field.length), shifts=[], samples=[];
+    for (const radius of [2.5,4.5,6.5,8.5,11.5,15.5]) for (let n=0;n<12;n++) {
+      const dx=Math.round(step*radius*Math.cos(n*Math.PI/6)), dy=Math.round(step*radius*Math.sin(n*Math.PI/6));
+      shifts.push({dx,dy,penalty:.017*(dx*dx+dy*dy)*27});
+    }
+    for (const y of [-step,0,step]) for (const x of [-step,0,step])
+      samples.push({x,y,i:4*(y*im.width+x)});
+    const target=new Float32Array(27);
+    for (let y=box.y;y<endY(box)+step;y+=step) for (let x=box.x;x<endX(box)+step;x+=step) {
+      if (outlineDistance(hole,radii,x,y)>step) continue;
+      let n=0;
+      for (const s of samples) {
+        const u=x+s.x, v=y+s.y, inside=u>=box.x && u<endX(box) && v>=box.y && v<endY(box);
+        const i=inside?4*((v-box.y+1)*stride+u-box.x+1):offset(im,clamp(u,0,im.width-1),clamp(v,0,im.height-1));
+        const source=inside?field:a;
+        for (let k=0;k<3;k++) target[n++]=source[i+k];
+      }
+      let best=Infinity, donor=-1;
+      for (const {dx,dy,penalty} of shifts) {
+        const u=x+dx, v=y+dy;
+        if (u-step<bounds.l || u+step>bounds.r || v-step<bounds.t || v+step>bounds.b ||
+            outlineDistance(hole,radii,u,v)<=Math.SQRT2*step) continue;
+        const center=offset(im,u,v);
+        let cost=penalty, n=0;
+        for (const s of samples) {
+          for (let k=0;k<3;k++) cost+=(a[center+s.i+k]-target[n++])**2;
+          if (cost>=best) break;
+        }
+        if (cost<best) { best=cost; donor=center; }
+      }
+      if (donor<0) continue;
+      const mean=[0,0,0], gx=[0,0,0], gy=[0,0,0];
+      for (const s of samples) for (let k=0;k<3;k++) {
+        const v=a[donor+s.i+k];
+        mean[k]+=v/9; gx[k]+=v*s.x/(6*step*step); gy[k]+=v*s.y/(6*step*step);
+      }
+      for (let v=Math.max(box.y,y-step+1);v<Math.min(endY(box),y+step);v++) {
+        for (let u=Math.max(box.x,x-step+1);u<Math.min(endX(box),x+step);u++) {
+          const j=(v-box.y+1)*stride+u-box.x+1;
+          if (mask[j]!==1) continue;
+          const dx=u-x, dy=v-y, i=donor+4*(dy*im.width+dx);
+          const weight=(1-Math.abs(dx)/step)*(1-Math.abs(dy)/step);
+          for (let k=0;k<3;k++)
+            detail[4*j+k]+=weight*clamp(a[i+k]-mean[k]-gx[k]*dx-gy[k]*dy,-25,25);
+        }
+      }
+    }
+    for (let y=box.y;y<endY(box);y++) for (let x=box.x;x<endX(box);x++) {
+      const j=(y-box.y+1)*stride+x-box.x+1;
+      if (mask[j]!==1) continue;
+      const weight=.6*clamp((-outlineDistance(hole,radii,x,y)-2)/(2*dp),0,1);
+      for (let k=0;k<3;k++) field[4*j+k]+=weight*detail[4*j+k];
+    }
+  }
+
+  function fillPhoto(im,rect,hole,dp,chip,r) {
+    const result=new ImageData(rect.w,rect.h);
+    for (let y=0; y<rect.h; y++) {
+      const i=offset(im,rect.x,rect.y+y);
+      result.data.set(im.data.subarray(i,i+4*rect.w),4*y*rect.w);
+    }
+    const box=clipped(im,Math.max(rect.x,hole.x),Math.max(rect.y,hole.y),
+      Math.min(endX(rect),endX(hole)),Math.min(endY(rect),endY(hole)));
+    const stride=box.w+2;
+    // The guard row and column on each side hold original neighbours.
+    // The fourth float marks samples that lie inside the source image.
+    const mask=new Uint8Array(stride*(box.h+2)), field=new Float32Array(4*mask.length);
+    const mean=[0,0,0];
+    let known=0;
+    for (let y=-1; y<=box.h; y++) {
+      const py=box.y+y, depth=Math.min(py+.5-hole.y,endY(hole)-py-.5);
+      const inset=arcInset(hole.r,depth);
+      for (let x=-1; x<=box.w; x++) {
+        const px=box.x+x, j=(y+1)*stride+x+1;
+        if (px<0 || px>=im.width || py<0 || py>=im.height) continue;
+        mask[j]=x>=0 && x<box.w && y>=0 && y<box.h && px+.5>=hole.x+inset && px+.5<=endX(hole)-inset;
+        field[4*j+3]=1;
+        if (mask[j]) continue;
+        const i=offset(im,px,py);
+        for (let k=0;k<3;k++) { field[4*j+k]=im.data[i+k]; mean[k]+=im.data[i+k]; }
+        known++;
+      }
+    }
+    for (let k=0;k<3;k++) mean[k]/=Math.max(1,known);
+
+    // Traverse parallel pixel lines. Each run is interpolated between its
+    // two immediately adjacent original samples. Only use available ends at
+    // the image boundary. Each covered pixel belongs to one run per pass.
+    function chords(dx,dy) {
+      const alongX=Math.abs(dx)>=Math.abs(dy), slope=alongX?dy/dx:dx/dy;
+      const length=alongX?box.w:box.h, steps=new Int32Array(length+1);
+      for (let u=0;u<=length;u++) steps[u]=(alongX?1:stride)+(alongX?stride:1)*
+        (Math.round(u*slope)-Math.round((u-1)*slope));
+      for (let y=0; y<box.h; y++) for (let x=0; x<box.w; x++) {
+        const j=(y+1)*stride+x+1, u=alongX?x:y, before=j-steps[u];
+        if (!mask[j] || mask[before]) continue;
+        let after=j, end=u;
+        while (mask[after]) {
+          end++;
+          after+=steps[end];
+        }
+        const left=field[4*before+3]?before:after, right=field[4*after+3]?after:left;
+        const span=end-u+1;
+        let i=j;
+        for (let col=u; col<end; col++) {
+          const t=(col-u+1)/span;
+          for (let k=0;k<3;k++) {
+            const v=field[4*left+3]?field[4*left+k]*(1-t)+field[4*right+k]*t:mean[k];
+            field[4*i+k]=v;
+          }
+          i+=steps[col+1];
+        }
+      }
+    }
+    const direction=photoDirection(im,hole,dp);
+    if (direction) chords(...direction);
+    else {
+      photoBoundary(im,box,mask,field,chip,r,dp);
+      diffusePhoto(field,mask,stride);
+    }
+    // Relax the interpolation against the original four-neighbour boundary.
+    // A short diffusion removes lattice steps while retaining a crossing edge.
+    for (let pass=0;pass<5;pass++) {
+      for (let j=stride+1;j<mask.length-stride-1;j++) {
+        if (mask[j]!==1) continue;
+        const i=4*j, l=field[i-4+3]?i-4:i, r=field[i+4+3]?i+4:i;
+        const t=field[i-4*stride+3]?i-4*stride:i, b=field[i+4*stride+3]?i+4*stride:i;
+        for (let k=0;k<3;k++) field[i+k]=(field[l+k]+field[r+k]+field[t+k]+field[b+k])/4;
+      }
+    }
+    if (!direction) transferPhotoTexture(im,box,hole,mask,field,dp);
+    for (let y=box.y; y<endY(box); y++) {
+      for (let x=box.x; x<endX(box); x++) {
+        const j=(y-box.y+1)*stride+x-box.x+1;
+        if (!mask[j]) continue;
+        const out=offset(result,x-rect.x,y-rect.y);
+        for (let k=0;k<3;k++) result.data[out+k]=field[4*j+k];
+      }
+    }
+    return result;
+  }
+
+  // Two rows of buttons can share one penumbra. First require a separate
+  // rounded body across a coloured gap. Measure the fading colour in two
+  // unobstructed cross-sections of that gap, before the second body's rim.
+  function adjacentGlow(im,c,dp,base) {
+    if (base.track) return null;
+    const rgb=[0,0,0], cx=c.x+(c.w>>1), reach=Math.ceil(18*dp);
+    for (const dir of [-1,1]) {
+      const edge=dir<0?c.y:endY(c);
+      const at=d=>dir<0?edge-1-d:edge+d;
+      let last=null, tinted=0, change=0;
+      for (let d=Math.ceil(2*dp); d<=reach; d++) {
+        const y=at(d);
+        if (y<1 || y>=im.height-1) break;
+        const obs=rowColor(im,y,cx-Math.floor(c.w/8),cx+Math.ceil(c.w/8),9);
+        base(cx,y,rgb);
+        const v=obs.map((s,k)=>s-rgb[k]);
+        if (last && distance(last,0,obs)>14 && tinted>=3) { change=d; break; }
+        if (Math.max(...v)-Math.min(...v)>=6) tinted++;
+        last=obs;
+      }
+      if (!change) continue;
+      const tap={x:cx,y:at(change+Math.ceil(3*dp))};
+      const area=clipped(im,cx-380*dp,dir<0?edge-100*dp:edge+2*dp,
+        cx+380*dp,dir<0?edge-2*dp:edge+100*dp);
+      const edges=horizontalEdges(im,area,dp,tap,tap.y);
+      const hit=searchEdges(im,edges,dp,tap,null,84*dp,false) || searchEdges(im,edges,dp,tap,null,84*dp,true);
+      if (!hit) continue;
+      const other=paintedBounds(im,hit.chip,dp);
+      const own=colourProfile(im,c,dp), near=colourProfile(im,other,dp);
+      if (!!own===!!near || (own||near).stroke) continue;
+      const emitter=own?c:other, receiver=own?other:c, sign=own?dir:-dir;
+      const nearEdge=sign>0?receiver.y:endY(receiver)-1, farEdge=sign>0?endY(emitter):emitter.y;
+      const gap=(nearEdge-farEdge)*sign;
+      if (gap<5*dp || gap>reach) continue;
+      const anchor=nearEdge-sign*Math.ceil(2*dp);
+      const width=Math.min(Math.floor(gap/4),Math.ceil(2*dp)), earlier=anchor-sign*width;
+      const l=Math.max(emitter.x+emitter.h/2,receiver.x+receiver.h/2);
+      const r=Math.min(endX(emitter)-emitter.h/2,endX(receiver)-receiver.h/2);
+      if (r-l<4*dp) continue;
+      const deltaAt=(y,left,right,n)=>{
+        const s=rowColor(im,y,left,right,n);
+        base((left+right)>>1,y,rgb);
+        return s.map((v,k)=>v-rgb[k]);
+      };
+      const start=deltaAt(earlier,Math.ceil(l),Math.floor(r),21);
+      const end=deltaAt(anchor,Math.ceil(l),Math.floor(r),21);
+      const size=v=>Math.max(...v.map(Math.abs));
+      const paint=(own||near).paint, mean=paint.reduce((a,b)=>a+b)/3;
+      if (Math.max(...end)-Math.min(...end)<6 || end.reduce((s,v,k)=>s+v*(paint[k]-mean),0)<=0 ||
+          size(start)<size(end)+2 || size(end)<6) continue;
+      // Estimate the chromatic decay over the whole clear interval. A black
+      // shadow from the receiver darkens its end, and one JPEG scanline is
+      // an unreliable measure of the slope.
+      base(cx,anchor,rgb);
+      const direction=paint.map((v,k)=>v-rgb[k]);
+      const avg=direction.reduce((s,v)=>s+v)/3;
+      const chroma=direction.map(v=>v-avg), power=chroma.reduce((s,v)=>s+v*v,0);
+      const opacity=v=>v.reduce((s,n,k)=>s+n*chroma[k],0)/Math.max(1,power);
+      let sum=0, sumY=0, sumYY=0, sumLog=0, sumYLog=0;
+      for (let s=-width-2; s<=1; s++) {
+        const row=deltaAt(anchor+sign*s,Math.ceil(l),Math.floor(r),21);
+        const amplitude=rgb[0]>100?opacity(row):size(row);
+        if (amplitude<=0) continue;
+        sum++;sumY+=s;sumYY+=s*s;sumLog+=Math.log(amplitude);sumYLog+=s*Math.log(amplitude);
+      }
+      const rate=clamp((sumY*sumLog-sum*sumYLog)/Math.max(1,sum*sumYY-sumY*sumY),0.015,0.13);
+      const first=Math.max(0,emitter.x-reach), lastX=Math.min(im.width,endX(emitter)+reach);
+      const colors=[];
+      for (let x=first; x<lastX; x++) {
+        const rows=[-1,0,1].map(n=>deltaAt(anchor+n,Math.max(0,x-3),Math.min(im.width,x+4),7));
+        const v=end.map((_,k)=>median(rows.map(row=>row[k])));
+        colors.push(rgb[0]>100 ? direction.map(d=>d*Math.max(0,opacity(v))) : v);
+      }
+      const radius=Math.min(receiver.h/2,own?hit.r:receiver.h/2), corners=[radius,radius,radius,radius];
+      function layers(x,y,ground,tint,neutral) {
+        const advance=(y-anchor)*sign;
+        if (advance<0 || x<first || x>=lastX) return false;
+        const sd=outlineDistance(receiver,corners,x,y), i=offset(im,x,y);
+        const decay=Math.exp(-rate*advance-0.5*(advance/(11*dp))**2);
+        for (let k=0;k<3;k++) {
+          const residual=decay*colors[x-first][k];
+          tint[k]=clamp(Math.round(ground[k]+residual),0,255);
+          // Where the near body is opaque it occludes the emitter. Across
+          // its antialiased edge remove only transmitted light.
+          neutral[k]=sd<=-0.5 || (y-nearEdge)*sign>=receiver.h/2 ? im.data[i+k]:sd>2*dp?ground[k]:
+            clamp(Math.round(im.data[i+k]-residual*clamp(sd+0.5,0,1)),0,255);
+        }
+        return true;
+      }
+      return {emitting:!!own,dir,layers,other,r:hit.r};
+    }
+    return null;
+  }
+
+  // cover also accepts a stand-alone rectangle, including the rectangle of a
+  // reopened edit. Recover its central chip using the same rim fit as detect.
+  function patchBody(im, rect, dp) {
+    const tap = {x:rect.x+(rect.w>>1), y:rect.y+(rect.h>>1)};
+    const body = edges => searchEdges(im,edges,dp,tap,rect,84*dp,false) ||
+      searchEdges(im,edges,dp,tap,rect,84*dp,true);
+    // Rims that keep both their colours find the body on plain surfaces and
+    // tracks. Over a photo they break; then follow the inner colour only.
+    const first=body(horizontalEdges(im,rect,dp,tap));
+    const directed=body(horizontalEdges(im,rect,dp,tap,tap.y));
+    if (first && directed) {
+      const vertical=first.chip.y!==directed.chip.y || first.chip.h!==directed.chip.h;
+      if (!vertical && first.chip.x===directed.chip.x && first.chip.w===directed.chip.w && first.r===directed.r) return first;
+      const c=directed.chip, reach=Math.ceil(20*dp);
+      const base=background(im,Math.max(0,c.y-reach),Math.min(im.height,endY(c)+reach),dp,c,directed.r,false);
+      const pair=adjacentGlow(im,c,dp,base);
+      if (vertical && pair) return directed;
+      // On a photograph the two-colour fit can stop on an inner bevel.
+      if (directed.score>first.score && photoFootprint(im,c,directed.r,dp,base,pair)) return directed;
+    }
+    return first || directed || roundCounter(im,rect,dp) || {chip:rect,r:Math.min(rect.w,rect.h)/4};
+  }
+
+  // Grow from the body into its antialiasing and shadow. A band of observed
+  // surface separates it from a card edge, neighbouring type or another chip.
+  function restoreSurface(im, rect, det, separate=false) {
+    const dp = im.width/390, {chip,r}=det;
+    const halo = Math.max(2,Math.ceil(dp)), core = halo+1;
+    // Follow an edge just beyond the requested rectangle as well: its only
+    // pixel inside may be a faint antialiased tip of a much stronger curve.
+    const area = clipped(im,rect.x-halo,rect.y-halo,endX(rect)+halo,endY(rect)+halo);
+    const bg = background(im,area.y,endY(area),dp,chip,r,true);
+    const pair=adjacentGlow(im,chip,dp,bg);
+    const hole=photoFootprint(im,chip,r,dp,bg,pair);
+    if (hole) {
+      // Reopened edits carry the old patch dimensions. The UI positions
+      // both the cover and the sprite using this same rectangle.
+      if (separate) includePhotoShadow(im,rect,hole);
+      return {result:fillPhoto(im,rect,hole,dp,chip,r),photo:hole};
+    }
+    const result = new ImageData(rect.w,rect.h), rgb = [0,0,0];
+    // A flat circular counter on a larger button has no rectangular backing.
+    // Check for a real penumbra in each quadrant before keeping the exposed
+    // parent intact. Median signed differences reject alternating JPEG rings.
+    let flatCircle=!pair && !bg.track && Math.abs(chip.w-chip.h)<=dp &&
+      chip.h<=28*dp && r>=.4*chip.h;
+    const radius=Math.min(chip.w,chip.h)/2, cx=chip.x+chip.w/2,cy=chip.y+chip.h/2;
+    for(let q=0;flatCircle && q<4;q++){
+      const channels=[[],[],[]];
+      for(let j=0;j<9;j++){
+        const angle=(q+(j+.5)/9)*Math.PI/2;
+        for(const d of [1.5*dp,2.5*dp]){
+          const x=Math.floor(cx+(radius+d)*Math.cos(angle)),y=Math.floor(cy+(radius+d)*Math.sin(angle));
+          if(x<0 || x>=im.width || y<area.y || y>=endY(area)) continue;
+          bg(x,y,rgb);
+          const i=offset(im,x,y);
+          for(let k=0;k<3;k++) channels[k].push(im.data[i+k]-rgb[k]);
+        }
+      }
+      flatCircle=channels[0].length>0 && channels.every(v=>Math.abs(median(v))<=3);
+    }
+    const stride = area.w+2, state = new Uint8Array(stride*(area.h+2));
+    const error = new Uint8Array(state.length);
+    const queue = new Int32Array(state.length);
+    const radii = [r,r,r,r], foreign = 253, quiet = 254, different = 255;
+    let tail = 0;
+    for (let y = 0; y < area.h; y++) for (let x = 0; x < area.w; x++) {
+      const px = area.x+x, py = area.y+y, i = offset(im,px,py), j = (y+1)*stride+x+1;
+      bg(px,py,rgb);
+      if (px >= rect.x && px < endX(rect) && py >= rect.y && py < endY(rect)) {
+        const out = 4*((py-rect.y)*rect.w+px-rect.x);
+        for (let k = 0; k < 3; k++) result.data[out+k] = rgb[k];
+        result.data[out+3] = 255;
+      }
+      error[j] = distance(im.data,i,rgb);
+      if (outlineDistance(chip,radii,px,py) <= 0.5) {
+        state[j] = core; queue[tail++] = j;
+      } else {
+        state[j] = error[j] > 2 ? different : quiet;
+      }
+    }
+    // The padding stays zero. Stop after a few consecutive matching pixels,
+    // which leaves the original capture on the far side of a clear gap.
+    const neighbours = [-1,1,-stride,stride];
+    for (let head = 0; head < tail; head++) {
+      const j = queue[head], budget = state[j];
+      for (const d of neighbours) {
+        const n = j+d, v = state[n];
+        if (v < quiet) continue;
+        const next = v === different ? core : budget-1;
+        if (!next) continue;
+        state[n] = next; queue[tail++] = n;
+      }
+    }
+    // Beyond the gap, retain coherent edges and the surfaces behind them,
+    // including antialiasing. Isolated JPEG flecks and the last faint levels
+    // of the target's shadow still belong to the surface being restored.
+    tail = 0;
+    for (let j = stride+1; j < state.length-stride; j++) {
+      if (state[j] < quiet || error[j] < 6) continue;
+      if (!neighbours.some(d => state[j+d] >= foreign && error[j+d] >= 6)) continue;
+      state[j] = foreign; queue[tail++] = j;
+    }
+    for (let head = 0; head < tail; head++) {
+      const j = queue[head];
+      for (const d of neighbours) {
+        const n = j+d;
+        if (state[n] < quiet || !error[n]) continue;
+        state[n] = foreign; queue[tail++] = n;
+      }
+    }
+    for (let y = 0, out = 0; y < rect.h; y++) for (let x = 0; x < rect.w; x++, out += 4) {
+      const parent=flatCircle && Math.hypot(rect.x+x+.5-cx,rect.y+y+.5-cy)>radius+Math.ceil(dp);
+      if (!parent && state[(y+rect.y-area.y+1)*stride+x+rect.x-area.x+1] !== foreign) continue;
+      const i = offset(im,rect.x+x,rect.y+y);
+      for (let k = 0; k < 3; k++) result.data[out+k] = im.data[i+k];
+    }
+    let source=null, surface=null;
+    if (pair) {
+      if (separate) {
+        source=new ImageData(rect.w,rect.h);
+        surface=new ImageData(rect.w,rect.h);
+      }
+      const tint=[0,0,0], neutral=[0,0,0];
+      for (let y=rect.y,j=0; y<endY(rect); y++) for (let x=rect.x; x<endX(rect); x++,j+=4) {
+        const i=offset(im,x,y);
+        bg(x,y,rgb);
+        const overlap=pair.layers(x,y,rgb,tint,neutral);
+        for (let k=0;k<3;k++) {
+          if (overlap) result.data[j+k]=pair.emitting?neutral[k]:tint[k];
+          if (separate) {
+            source.data[j+k]=overlap?(pair.emitting?tint[k]:neutral[k]):im.data[i+k];
+            surface.data[j+k]=overlap?rgb[k]:result.data[j+k];
+          }
+        }
+        if (separate) source.data[j+3]=surface.data[j+3]=255;
+      }
+    }
+    // Keep only local pixels and geometry in the edit. The sampling closure
+    // owns the full capture and is needed only while separating these layers.
+    const mate=pair && separate ? {emitting:pair.emitting,chip:pair.other,r:pair.r,single:result,empty:surface} : null;
+    return {result,source,surface,pair:mate};
+  }
+
+  // The UI calls analyze then cover with the same capture and patch. Hand
+  // the solved pixels to that cover once, without retaining the capture.
+  const photoCovers=new WeakMap();
+  function cover(im,rect) {
+    const photo=photoCovers.get(im);
+    if (photo?.rect===rect) {
+      photoCovers.delete(im);
+      return photo.result;
+    }
+    const dp=im.width/390, det=patchBody(im,rect,dp);
+    det.chip=paintedBounds(im,det.chip,dp);
+    return restoreSurface(im,rect,det).result;
+  }
+
+  window.ChipEdit = {detect, analyze, minLen, outWidth, drawPatch, cover, mapPoint};
+})();
+</script>
 <script>
 'use strict';
 /* ---------- Flyout 칩 값 (번들 index-C6HUnwlq.css 그대로) ----------
@@ -242,6 +2863,18 @@ function drawChip(ctx,vk,tk,s,cx,cy,text){
 function renderPng(sc){
   const c=document.createElement('canvas');c.width=sc.w;c.height=sc.h;
   const ctx=c.getContext('2d');ctx.drawImage(sc.img,0,0,sc.w,sc.h);
+  // 화면과 같은 순서: 기존 칩 원래 자리 가리기 → 고친 기존 칩 → 새 칩
+  // 손대지 않은 기존 칩은 건너뛴다(원래 그림 그대로, 화면의 renderEdit와 같은 기준)
+  for(const {ex,cov} of sc.el.edits.values()){
+    if(!isOriginal(sc,ex)) ctx.drawImage(cov,ex.det.patch.x,ex.det.patch.y);
+  }
+  for(const ed of zOrder(sc)){
+    const {ex}=ed;if(ex.hidden||isOriginal(sc,ex)) continue;
+    const d=tileRect(sc,ed);
+    // 짝 칩과 테두리 보정이 없는 칩은 화면 판을 그대로(크기를 바꾼 칩도 화면과 같은 픽셀). 테두리 보정 칩은 저장 그림 바탕 위에서 보정해 그린다
+    if(ed.lay.pair||!ed.lay.fringeImage) ctx.drawImage(ed.cvs,d.x,d.y);
+    else ChipEdit.drawPatch(ctx,sc.img,ex.det,ed.lay,ex.len,d.x,d.y,ex.k,false,overOf(sc,ed));
+  }
   const s=sc.w/BASE_DP*sc.mul;
   for(const ch of sc.chips) drawChip(ctx,ch.v,sc.theme,s,ch.cx*sc.w,ch.cy*sc.h,chipText(ch));
   return new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error('toBlob')),'image/png'));
@@ -261,7 +2894,9 @@ function db(){
 async function idbGet(k){const d=await db();return new Promise((res,rej)=>{const q=d.transaction(ST).objectStore(ST).get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error);});}
 async function idbPut(k,v){const d=await db();return new Promise((res,rej)=>{const tx=d.transaction(ST,'readwrite');tx.objectStore(ST).put(v,k);tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error);});}
 function snapshot(){
-  return {v:1,text:state.text,screens:state.screens.map(s=>({id:s.id,sample:s.sample,blob:s.blob,theme:s.theme,mul:s.mul,active:s.active,chips:s.chips.map(c=>({id:c.id,cx:c.cx,cy:c.cy,v:c.v,t:c.t}))}))};
+  return {v:1,text:state.text,screens:state.screens.map(s=>({id:s.id,sample:s.sample,blob:s.blob,theme:s.theme,mul:s.mul,active:s.active,
+    chips:s.chips.map(c=>({id:c.id,cx:c.cx,cy:c.cy,v:c.v,t:c.t})),
+    edits:s.edits.map(x=>({id:x.id,det:x.det,cx:x.cx,cy:x.cy,k:x.k,len:x.len,hidden:x.hidden,z:x.z,was:x.was}))}))};
 }
 function flush(){clearTimeout(saveT);saveT=0;idbPut('state',snapshot()).catch(()=>{});}
 function persist(){clearTimeout(saveT);saveT=setTimeout(flush,300);}
@@ -269,6 +2904,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 
 let msgT=0;
 function flash(t){const m=$('#msg');m.textContent=t;clearTimeout(msgT);msgT=setTimeout(()=>{m.textContent='';},4000);}
+function unflash(){clearTimeout(msgT);$('#msg').textContent='';}
 
 /* 화면 위쪽 띠(앱 머리) 밝기로 밝은/어두운 테마를 고른다 */
 function guessTheme(img){
@@ -284,7 +2920,10 @@ function guessTheme(img){
 /* ---------- 화면 ---------- */
 async function addScreen(spec,restore){
   const sc={id:spec.id||nid(),sample:spec.sample||null,blob:spec.blob||null,theme:spec.theme||null,mul:spec.mul||1,active:spec.active||null,
-    chips:(spec.chips||[{}]).map(c=>({id:c.id||nid(),cx:c.cx??.5,cy:c.cy??.5,v:VARIANTS[c.v]?c.v:'control',t:c.t??null}))};
+    chips:(spec.chips||[{}]).map(c=>({id:c.id||nid(),cx:c.cx??.5,cy:c.cy??.5,v:VARIANTS[c.v]?c.v:'control',t:c.t??null})),
+    edits:(spec.edits||[]).filter(x=>x&&x.det&&okRect(x.det.chip)&&okRect(x.det.patch)).map(x=>({id:x.id||nid(),
+      det:{chip:{...x.det.chip},patch:{...x.det.patch},r:+x.det.r||0},cx:+x.cx,cy:+x.cy,k:+x.k||1,len:+x.len||1,hidden:!!x.hidden,
+      z:Number.isFinite(x.z)?x.z:undefined,was:x.was&&[x.was.cx,x.was.cy,x.was.k].every(Number.isFinite)?{cx:x.was.cx,cy:x.was.cy,k:x.was.k}:undefined}))};
   if(!sc.sample&&!sc.blob) return null;
   sc.url=sc.sample?SAMPLES[sc.sample]:URL.createObjectURL(sc.blob);
   const img=new Image();img.alt='';img.decoding='async';img.src=sc.url;
@@ -293,21 +2932,25 @@ async function addScreen(spec,restore){
   if(!sc.theme) sc.theme=guessTheme(img);
   if(!sc.chips.some(c=>c.id===sc.active)) sc.active=sc.chips[0]?sc.chips[0].id:null;
   state.screens.push(sc);mountScreen(sc);syncEmpty();
+  if(sc.edits.length) restoreEdits(sc);
   if(!restore) persist();
   return sc;
 }
+const okRect=r=>!!r&&[r.x,r.y,r.w,r.h].every(Number.isFinite)&&r.w>0&&r.h>0;
 function mountScreen(sc){
   const sec=document.createElement('section');sec.className='scr';
   const frame=document.createElement('div');frame.className='frame th-'+sc.theme;
   frame.style.setProperty('--mul',sc.mul);frame.style.aspectRatio=`${sc.w} / ${sc.h}`;
   const layer=document.createElement('div');layer.className='layer';
-  frame.append(sc.img,layer);
+  const covers=document.createElement('div');covers.className='covers';
+  const edits=document.createElement('div');edits.className='edits';
+  frame.append(sc.img,covers,edits,layer);
   const acts=document.createElement('div');acts.className='acts';
   const mk=(act,txt,cls)=>{const b=document.createElement('button');b.type='button';b.className='btn '+cls;b.dataset.act=act;b.textContent=txt;acts.appendChild(b);return b;};
   const bAdd=mk('add','칩 추가','btn-ctl'),bSave=mk('save','저장','btn-acc'),bShare=mk('share','공유','btn-ctl'),bDel=mk('del','삭제','btn-ctl btn-del');
   sec.append(frame,acts);
   $('#list').insertBefore(sec,$('#empty'));
-  sc.el={sec,frame,layer,chips:new Map()};
+  sc.el={sec,frame,layer,covers,editLayer:edits,chips:new Map(),edits:new Map()};
   for(const c of sc.chips) mountChip(sc,c);
   bindFrame(sc);
   bAdd.addEventListener('click',()=>addChip(sc));
@@ -322,9 +2965,13 @@ function mountScreen(sc){
   numberScreens();
 }
 function numberScreens(){state.screens.forEach((s,i)=>s.el.sec.setAttribute('aria-label',`화면 ${i+1}`));}
-function syncEmpty(){$('#empty').hidden=state.screens.length>0;}
+function syncEmpty(){
+  const none=!state.screens.length;$('#empty').hidden=!none;$('#pick').disabled=none;
+  if(none&&picking) setPicking(false);
+}
 function removeScreen(sc){
   if(state.sel&&state.sel.sid===sc.id) deselect();
+  imgCache.delete(sc.id);
   sc.el.sec.remove();if(!sc.sample) URL.revokeObjectURL(sc.url);
   state.screens=state.screens.filter(s=>s!==sc);numberScreens();syncEmpty();persist();
 }
@@ -355,10 +3002,15 @@ function bindChip(sc,c,b){
     if(!st.moved&&Math.hypot(dx,dy)<4) return;
     st.moved=true;c.cx=clamp(st.cx+dx/st.w);c.cy=clamp(st.cy+dy/st.h);place(b,c);
   });
-  b.addEventListener('pointerup',()=>{if(!st) return;const moved=st.moved;st=null;select(sc.id,c.id,!moved);if(moved) persist();});
+  // 손 뗀 자리로 끝낸다: 빠르게 튕기면 마지막 pointermove가 손 뗀 자리보다 몇 px 앞일 수 있다
+  b.addEventListener('pointerup',e=>{if(!st) return;const moved=st.moved;
+    if(moved){c.cx=clamp(st.cx+(e.clientX-st.x)/st.w);c.cy=clamp(st.cy+(e.clientY-st.y)/st.h);place(b,c);}
+    st=null;select(sc.id,c.id,!moved);if(moved) persist();});
   b.addEventListener('pointercancel',()=>{if(st&&st.moved) persist();st=null;});
   // 손가락을 뗀 뒤 브라우저가 만드는 click 막기: 판이 열리며 화면이 밀리면 그 click이 아래 단추(저장·삭제)에 떨어진다
   b.addEventListener('touchend',e=>{if(e.cancelable) e.preventDefault();},{passive:false});
+  // 끄는 손가락 움직임도 페이지가 쓴다고 알린다: 빠르게 끌고 떼면 브라우저가 '튕기기'로 보고 다음 누름(완료 등)을 삼킨다
+  b.addEventListener('touchmove',e=>{if(e.cancelable) e.preventDefault();},{passive:false});
   b.addEventListener('click',e=>{if(e.detail===0) select(sc.id,c.id,true);});
   b.addEventListener('keydown',e=>{
     const k={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!k) return;
@@ -366,17 +3018,50 @@ function bindChip(sc,c,b){
   });
 }
 function bindFrame(sc){
-  let d=null,eat=false;const f=sc.el.frame;
-  f.addEventListener('pointerdown',e=>{eat=false;if(e.button>0||e.target.closest('.chip')) return;d={x:e.clientX,y:e.clientY,t:e.timeStamp,id:e.pointerId};});
-  f.addEventListener('pointercancel',()=>{d=null;});
+  let d=null,eat=false,pk=null;const f=sc.el.frame;
+  const toImg=e=>{const r=f.getBoundingClientRect();return {x:clamp((e.clientX-r.left)/r.width)*sc.w,y:clamp((e.clientY-r.top)/r.height)*sc.h};};
+  const endPick=()=>{if(pk&&pk.box) pk.box.remove();pk=null;};
+  f.addEventListener('pointerdown',e=>{
+    eat=false;if(e.button>0) return;
+    if(picking){                                       // 기존 칩 고르기: 누르면 그 칩, 끌면 감싼 상자
+      e.preventDefault();endPick();
+      try{f.setPointerCapture(e.pointerId);}catch(_){}
+      pk={id:e.pointerId,x:e.clientX,y:e.clientY,p:toImg(e),q:null,box:null};return;
+    }
+    if(e.target.closest('.chip,.xchip')) return;
+    d={x:e.clientX,y:e.clientY,t:e.timeStamp,id:e.pointerId};
+  });
+  f.addEventListener('pointermove',e=>{
+    if(!pk||e.pointerId!==pk.id||pk.scroll) return;
+    if(!pk.box){
+      const dx=e.clientX-pk.x,dy=e.clientY-pk.y;if(Math.hypot(dx,dy)<8) return;
+      if(e.pointerType!=='mouse'&&Math.abs(dy)>Math.abs(dx)){pk.scroll=true;return;}   // 손가락으로 세로로 시작한 끌기는 스크롤에 맡긴다
+      pk.box=document.createElement('div');pk.box.className='pickbox';f.appendChild(pk.box);
+    }
+    pk.q=toImg(e);const b=boxOf(pk.p,pk.q);
+    Object.assign(pk.box.style,{left:b.x/sc.w*100+'%',top:b.y/sc.h*100+'%',width:b.w/sc.w*100+'%',height:b.h/sc.h*100+'%'});
+  });
+  f.addEventListener('pointercancel',()=>{d=null;endPick();});
   // 누름을 처리했으면 뒤따르는 click을 막는다(칩 쪽과 같은 까닭)
   f.addEventListener('touchend',e=>{if(eat&&e.cancelable) e.preventDefault();eat=false;},{passive:false});
+  f.addEventListener('touchmove',e=>{if(pk&&pk.box&&e.cancelable) e.preventDefault();},{passive:false});   // 감싸 끄는 중에만(세로로 쓸면 스크롤)
   f.addEventListener('pointerup',e=>{
+    if(pk&&e.pointerId===pk.id){
+      const g=pk;endPick();eat=true;
+      if(!picking||g.scroll) return;
+      const b=g.box&&g.q?boxOf(g.p,g.q):null,dp=dpOf(sc);
+      pickAt(sc,b&&b.w>=16*dp&&b.h>=12*dp?{box:b}:g.p);   // 너무 가는 상자(손이 미끄러진 것)는 누른 점으로
+      return;
+    }
     if(!d||e.pointerId!==d.id) return;
     const tap=Math.hypot(e.clientX-d.x,e.clientY-d.y)<8&&e.timeStamp-d.t<700;d=null;if(!tap) return;
     eat=true;
     const r=f.getBoundingClientRect(),px=clamp((e.clientX-r.left)/r.width),py=clamp((e.clientY-r.top)/r.height);
     if(state.sel&&state.sel.sid===sc.id){             // 고른 칩이 이 화면에 있으면 누른 곳으로 옮긴다
+      if(state.sel.kind==='edit'){
+        const ex=sc.edits.find(x=>x.id===state.sel.cid);
+        if(ex){raiseEdit(sc,ex);ex.cx=px;ex.cy=py;placeEdit(sc,ex);syncEditSheet(sc,ex);persist();return;}
+      }
       const c=sc.chips.find(c=>c.id===state.sel.cid);
       if(c){c.cx=px;c.cy=py;place(sc.el.chips.get(c.id),c);persist();return;}
     }
@@ -386,18 +3071,397 @@ function bindFrame(sc){
   });
 }
 
+/* ---------- 기존 칩(캡처에 원래 있던 칩): 고르기·길이·크기·옮기기·지우기 ----------
+   ex = {id, det:{chip,patch,r}, cx, cy, k, len, hidden}  det = 그림 픽셀, cx·cy = 칩 가운데(그림 비율)
+   그림 처리는 ChipEdit(chipedit.js): 원래 자리는 배경으로 가리고(cover), 고친 칩은 원래 픽셀로 다시 그린다(drawPatch) */
+let picking=false;
+const imgCache=new Map();                          // 고르는 동안만 두는 화면 그림 픽셀
+function readImage(sc){const c=document.createElement('canvas');c.width=sc.w;c.height=sc.h;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(sc.img,0,0);return x.getImageData(0,0,sc.w,sc.h);}
+function imageData(sc){let d=imgCache.get(sc.id);if(!d){d=readImage(sc);imgCache.set(sc.id,d);}return d;}
+const dpOf=sc=>sc.w/BASE_DP;
+const boxOf=(p,q)=>{const x=Math.round(Math.min(p.x,q.x)),y=Math.round(Math.min(p.y,q.y));return {x,y,w:Math.max(1,Math.round(Math.max(p.x,q.x))-x),h:Math.max(1,Math.round(Math.max(p.y,q.y))-y)};};
+const iou=(a,b)=>{const w=Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x),h=Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y);if(w<=0||h<=0) return 0;const i=w*h;return i/(a.w*a.h+b.w*b.h-i);};
+const inImg=(sc,r)=>r.x>=0&&r.y>=0&&r.x+r.w<=sc.w&&r.y+r.h<=sc.h;
+function originOf(sc,ex){const c=ex.det.chip;return {cx:(c.x+c.w/2)/sc.w,cy:(c.y+c.h/2)/sc.h};}
+/* 지금 길이·크기에서: 칩 상자(cw×ch), 그 안에서 그림자 여유까지 그린 판(pw×ph)의 왼쪽 위 어긋남(ox,oy). 모두 그림 픽셀 */
+function exGeom(ex,ed){
+  const {chip,patch}=ex.det,k=ex.k,grow=ChipEdit.outWidth(ex.det,ed.lay,ex.len)-patch.w;
+  return {cw:(chip.w+grow)*k,ch:chip.h*k,ox:(chip.x-patch.x)*k,oy:(chip.y-patch.y)*k,pw:(patch.w+grow)*k,ph:patch.h*k};
+}
+function editRect(sc,ex){const g=exGeom(ex,sc.el.edits.get(ex.id));return {x:ex.cx*sc.w-g.cw/2,y:ex.cy*sc.h-g.ch/2,w:g.cw,h:g.ch};}
+function tileRect(sc,ed){
+  const ex=ed.ex,g=exGeom(ex,ed);
+  return {x:Math.round(ex.cx*sc.w-g.cw/2-g.ox),y:Math.round(ex.cy*sc.h-g.ch/2-g.oy),w:Math.ceil(g.pw),h:Math.ceil(g.ph)};
+}
+const overlaps=(a,b)=>a&&b&&a.x<b.x+b.w&&b.x<a.x+a.w&&a.y<b.y+b.h&&b.y<a.y+a.h;
+// 빛 짝의 도착 영역만 원본 해상도로 합성한다. 화면과 저장은 같은 픽셀을 쓴다.
+// JPG의 유색 빛 보정에는 도착 바탕색도 필요하다.
+// plain = 끄는 동안: 한 점씩 하는 미세 색 보정을 건너뛴다(폰에서 끌기가 끊기지 않게). 손을 떼면 placeEdit 가 정확히 다시 그린다.
+function paintPair(sc,ed,d,plain){
+  const ctx=ed.cvs.getContext('2d'),{ex,lay}=ed;
+  ctx.clearRect(0,0,d.w,d.h);ctx.drawImage(sc.img,-d.x,-d.y);
+  for(const item of sc.el.edits.values()){
+    const p=item.ex.det.patch;
+    if(overlaps(p,d)&&!isOriginal(sc,item.ex)) ctx.drawImage(item.cov,p.x-d.x,p.y-d.y);
+  }
+  for(const item of zOrder(sc)){
+    if(item===ed) break;
+    if(item.ex.hidden||isOriginal(sc,item.ex)) continue;
+    const b=tileRect(sc,item);
+    if(overlaps(b,d)) ctx.drawImage(item.cvs,b.x-d.x,b.y-d.y);
+  }
+  const mate=lay.pair,m=ed.mate,zs=zOrder(sc);
+  // 위 단추가 아래 단추와 떨어져 있을 때만 빛을 아래 단추 밑으로 보낸다(앱과 같은 겹침). 끌어서 겹쳐 놓으면 옮긴 칩이 위에 보인다.
+  // 아래 단추가 원래 그림 그대로면 원래 자리를, 고쳤는데 이 칩보다 밑에 그려지면(사이에 낀 칩 때문에 restack이 못 내림) 지금 자리를 빛에서 비운다
+  let body=null,br=0;
+  if(mate.emitting&&!ed.both){body=mate.chip;br=mate.r;}
+  else if(mate.emitting&&drawn(sc,m)&&zs.indexOf(m)<zs.indexOf(ed)){
+    const t=tileRect(sc,m),g=exGeom(m.ex,m);body={x:t.x+g.ox,y:t.y+g.oy,w:g.cw,h:g.ch};br=m.ex.det.r*m.ex.k;
+  }
+  ctx.save();
+  if(body&&overlaps(body,d)&&!overlaps(body,editRect(sc,ex))){
+    const path=new Path2D();path.rect(-1,-1,d.w+2,d.h+2);
+    path.roundRect(body.x-d.x,body.y-d.y,body.w,body.h,Math.min(br,body.h/2,body.w/2));
+    ctx.clip(path,'evenodd');
+  }
+  ChipEdit.drawPatch(ctx,sc.img,ex.det,lay,ex.len,0,0,ex.k,plain,overOf(sc,ed));ctx.restore();
+  ed.overKey=overKey(sc,ed);ed.plain=!!plain;
+  const g=exGeom(ex,ed);
+  ed.cvs.style.left=((d.x-ex.cx*sc.w+g.cw/2)*100/sc.w)+'cqw';
+  ed.cvs.style.top=((d.y-ex.cy*sc.h+g.ch/2)*100/sc.w)+'cqw';
+}
+function refreshPairs(sc,changed,plain){
+  const reordered=restack(sc);                         // 겹침 순서가 바뀌면 짝 판은 밑에 깔린 칩을 새로 담아야 한다
+  if(!sc.el.pairCount) return;
+  const dirty=[changed.ex.det.patch,changed.lastTile,tileRect(sc,changed)];
+  changed.lastTile=dirty[2];
+  for(const ed of sc.el.edits.values()){
+    if(!ed.lay.pair) continue;
+    const both=!!ed.mate&&!isOriginal(sc,ed.mate.ex)&&!isOriginal(sc,ed.ex);
+    if(both===ed.both) continue;
+    ed.both=both;
+    ed.cov.getContext('2d').putImageData(both?ed.sheets.empty:ed.sheets.single,0,0);
+    dirty.push(ed.ex.det.patch);
+  }
+  for(const ed of zOrder(sc)){                         // 아래 칩부터: 위 칩의 판은 밑에 깔린 칩을 함께 그린다
+    if(!ed.lay.pair||ed.ex.hidden||isOriginal(sc,ed.ex)) continue;
+    const d=tileRect(sc,ed);
+    // 끄는 동안 가볍게 그린 판은 손을 떼면 정확히(다른 칩을 끌 때 순서만 바뀌어 다시 그린 판 포함), 안에 든 배지를 따로 고치거나 되돌리면 그 자리를 다시
+    if(!reordered&&ed!==changed&&ed.mate!==changed&&!(ed.plain&&!plain)&&ed.overKey===overKey(sc,ed)&&!dirty.some(r=>overlaps(r,d))) continue;
+    paintPair(sc,ed,d,plain);dirty.push(d);
+  }
+}
+/* 겹침 순서(아래→위) = ex.z. 옮긴 칩이 맨 위로 온다. 새로 고른 칩·원래대로 되돌린 칩은 원래 그림과 같은 층(맨 밑)에서 시작한다.
+   손대지 않은 칩(판을 숨기고 원래 그림을 보이는 칩)은 늘 맨 밑: 그 터치 영역이 위에 보이는 칩을 가로채지 않게.
+   짝 칩은 몸통이 떨어져 있고 빛이 받는 칩에 닿으면 원본처럼 빛을 내는 칩을 받는 칩 바로 밑에 둔다. 사이에 낀 칩을 덮고 있으면 내리지 않고 paintPair가 받는 칩 몸통만 비운다.
+   안에 든 칩(단추 안 숫자 배지처럼 원래 그림에서 다른 칩 안에 든 칩)은 바깥 칩과 겹쳐 있으면 바깥 칩 바로 위: 손대지 않은 배지를 눌러도 배지가 잡힌다.
+   원래 자리 가림(.covers)은 이 순서와 상관없이 붙인 순서 그대로 합성한다(안에 든 칩의 가림은 바깥 칩 가림 밑). 화면(z-index)·PNG·고르기·저장이 같은 순서를 쓴다. */
+const drawn=(sc,ed)=>!!ed&&!ed.ex.hidden&&!isOriginal(sc,ed.ex);
+/* 안에 든 칩: 원래 그림의 칩 상자가 다른 칩 상자 안에 들면(넓이 80% 미만) */
+function holds(o,i){return i.x>=o.x-2&&i.y>=o.y-2&&i.x+i.w<=o.x+o.w+2&&i.y+i.h<=o.y+o.h+2&&i.w*i.h<.8*o.w*o.h;}
+function hostOf(sc,ed){                               // 감싼 칩 가운데 가장 작은 것
+  let best=null;
+  for(const x of sc.el.edits.values()){
+    const o=x.ex.det.chip;
+    if(x!==ed&&holds(o,ed.ex.det.chip)&&(!best||o.w*o.h<best.ex.det.chip.w*best.ex.det.chip.h)) best=x;
+  }
+  return best;
+}
+/* 바깥 칩을 그릴 때 따로 고친 안쪽 칩 자리는 그 칩의 가림으로 메운다(원래 배지가 바깥 칩 그림에 남아 고친 배지를 덮거나 겹쳐 보이지 않게) */
+function insideOf(sc,host){return [...sc.el.edits.values()].filter(x=>x!==host&&holds(host.ex.det.chip,x.ex.det.chip)&&!isOriginal(sc,x.ex));}
+function overOf(sc,host){
+  return insideOf(sc,host).sort((a,b)=>a.ex.det.chip.w*a.ex.det.chip.h-b.ex.det.chip.w*b.ex.det.chip.h)
+    .map(x=>[x.cov,x.ex.det.patch.x,x.ex.det.patch.y]);
+}
+function overKey(sc,host){return insideOf(sc,host).map(x=>x.ex.id).sort().join();}
+function syncHosts(sc,ed){                            // 안쪽 칩을 처음 고치거나 되돌리거나 빼면 바깥 칩 그림을 다시(짝 칩은 refreshPairs가)
+  for(const h of sc.el.edits.values())
+    if(h!==ed&&!h.lay.pair&&h.overKey!==undefined&&holds(h.ex.det.chip,ed.ex.det.chip)&&h.overKey!==overKey(sc,h)) renderEdit(sc,h.ex);
+}
+/* 가림 그림은 지운 자리만 남기고 바깥은 투명: 가림 여럿이 겹쳐도 위 가림의 원래 픽셀이 아래 가림이 지운 칩·빛을 되살리지 않게.
+   바깥 = 판 가장자리에서 원래 그림과 같은 픽셀로 이어진 곳. 지운 자리 안에서 우연히 원래 값과 같은 픽셀은 가림이 갖는다 */
+function sparse(data,p,cover){
+  if(!data||cover.width!==p.w||cover.height!==p.h) return cover;
+  const w=p.w,h=p.h,out=new ImageData(new Uint8ClampedArray(cover.data),w,h),d=out.data,s=data.data,W=data.width;
+  const same=new Uint8Array(w*h),outside=new Uint8Array(w*h),stack=[];
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++){
+    const i=4*(y*w+x),j=4*((p.y+y)*W+p.x+x);
+    same[y*w+x]=d[i]===s[j]&&d[i+1]===s[j+1]&&d[i+2]===s[j+2]?1:0;
+  }
+  const seed=n=>{if(same[n]&&!outside[n]){outside[n]=1;stack.push(n);}};
+  for(let x=0;x<w;x++){seed(x);seed((h-1)*w+x);}
+  for(let y=0;y<h;y++){seed(y*w);seed(y*w+w-1);}
+  while(stack.length){
+    const n=stack.pop(),x=n%w;
+    if(x>0) seed(n-1);
+    if(x<w-1) seed(n+1);
+    if(n>=w) seed(n-w);
+    if(n<w*(h-1)) seed(n+w);
+  }
+  for(let n=0;n<w*h;n++) if(outside[n]) d[4*n+3]=0;
+  return out;
+}
+/* 옮기거나 키운 칩 안에 보이는 배지를 감싸면: 그 칩의 원래 그림 자리로 되짚어 찾는다 */
+function topDrawnAt(sc,x,y){
+  const zs=zOrder(sc);
+  for(let n=zs.length-1;n>=0;n--){
+    const h=zs[n];if(!drawn(sc,h)) continue;
+    const r=editRect(sc,h.ex);if(x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h) return h;
+  }
+  return null;
+}
+function nestedPick(sc,data,b){
+  const h=topDrawnAt(sc,b.x+b.w/2,b.y+b.h/2);if(!h) return null;
+  const o=originOf(sc,h.ex),k=h.ex.k;
+  if(k===1&&Math.abs(h.ex.cx-o.cx)*sc.w<=.75&&Math.abs(h.ex.cy-o.cy)*sc.h<=.75) return null;   // 제자리면 원래 그림 그대로 찾으면 된다
+  const d=tileRect(sc,h),p=h.ex.det.patch,s=Math.floor((ChipEdit.outWidth(h.ex.det,h.lay,h.ex.len)-p.w)/2);
+  const bx=X=>p.x+(X-d.x)/k-s,by=Y=>p.y+(Y-d.y)/k,x0=Math.round(bx(b.x)),y0=Math.round(by(b.y));
+  const box={x:x0,y:y0,w:Math.max(1,Math.round(bx(b.x+b.w))-x0),h:Math.max(1,Math.round(by(b.y+b.h))-y0)};
+  let det=null;try{det=ChipEdit.detect(data,{box,dp:dpOf(sc)});}catch(e){return null;}
+  return det&&okRect(det.chip)&&okRect(det.patch)&&inImg(sc,det.patch)&&holds(h.ex.det.chip,det.chip)?det:null;
+}
+/* 칩의 '손대지 않은' 자리·크기. 안에 든 칩(배지)은 바깥 칩을 옮기거나 키웠으면 바깥 칩 안에 지금 보이는 자리·크기, 아니면 원래 자리.
+   고르기만 했거나 '원래대로'를 누른 배지는 여기 두고 손대지 않은 칩으로 친다: 완료하면 빠지고 바깥 칩을 따라간다. 고치기 시작하면 이 자리에서 */
+function baseOf(sc,ex){
+  const c=ex.det.chip,o=originOf(sc,ex),base={cx:o.cx,cy:o.cy,k:1};
+  let h=null;
+  for(const x of zOrder(sc)) if(x.ex!==ex&&holds(x.ex.det.chip,c)&&drawn(sc,x)) h=x;     // 맨 위에 그린 바깥 칩
+  if(!h) return base;
+  const m=ChipEdit.mapPoint(h.ex.det,h.lay,h.ex.len,c.x+c.w/2,c.y+c.h/2),d=tileRect(sc,h),k=h.ex.k;
+  const X=d.x+m.x*k,Y=d.y+m.y*k;
+  if(k===1&&Math.abs(X-(c.x+c.w/2))<=.75&&Math.abs(Y-(c.y+c.h/2))<=.75) return base;
+  return {cx:clamp(X/sc.w),cy:clamp(Y/sc.h),k};
+}
+const zOrder=sc=>sc.el.zs||[...sc.el.edits.values()];
+function topZ(sc,skip){let t=0;for(const x of sc.el.edits.values()) if(x.ex!==skip) t=Math.max(t,x.ex.z||0);return t;}
+function bottomZ(sc,skip){let b=Infinity;for(const x of sc.el.edits.values()) if(x.ex!==skip&&Number.isFinite(x.ex.z)) b=Math.min(b,x.ex.z);return b===Infinity?1:b;}
+function raiseEdit(sc,ex){ex.z=topZ(sc,ex)+1;}
+function lowerEdit(sc,ex){ex.z=bottomZ(sc,ex)-1;}
+function restack(sc){
+  const zs=[...sc.el.edits.values()].sort((a,b)=>(isOriginal(sc,b.ex)-isOriginal(sc,a.ex))||(a.ex.z-b.ex.z));
+  for(const e of zs.slice()){
+    const r=e.mate;
+    if(!e.lay.pair||!e.lay.pair.emitting||!drawn(sc,e)||!drawn(sc,r)||overlaps(editRect(sc,e.ex),editRect(sc,r.ex))) continue;
+    const i=zs.indexOf(e),j=zs.indexOf(r),t=tileRect(sc,e);
+    // 받는 칩 안의 배지는 사이에 낀 칩으로 치지 않는다(받는 칩과 함께 빛 위에 놓인다)
+    if(i>j&&overlaps(t,tileRect(sc,r))&&zs.slice(j+1,i).every(x=>!drawn(sc,x)||holds(r.ex.det.chip,x.ex.det.chip)||!overlaps(tileRect(sc,x),t))){zs.splice(i,1);zs.splice(j,0,e);}
+  }
+  const out=[],wait=new Map(),put=x=>{out.push(x);const w=wait.get(x);if(w){wait.delete(x);w.forEach(put);}};
+  for(const x of zs){                                 // 바깥 칩보다 밑에 있는 안쪽 칩은 바깥 칩을 넣은 바로 뒤에
+    const h=hostOf(sc,x);
+    if(h&&!out.includes(h)&&overlaps(editRect(sc,x.ex),editRect(sc,h.ex))) wait.set(h,[...(wait.get(h)||[]),x]);
+    else put(x);
+  }
+  for(const w of [...wait.values()]) for(const x of w) if(!out.includes(x)) put(x);
+  const moved=!sc.el.zs||sc.el.zs.length!==out.length||out.some((ed,n)=>ed!==sc.el.zs[n]);
+  sc.el.zs=out;out.forEach((ed,n)=>{ed.el.style.zIndex=n+1;});
+  return moved;
+}
+// 칩 판을 PNG(tileRect)와 같은 정수 픽셀 자리에 둔다: 길이·크기에 따라 칩 왼쪽이 반 픽셀에 걸려도 화면과 저장이 같게(짝 칩은 paintPair가 같은 식으로)
+function snapTile(sc,ed){
+  const {ex}=ed,g=exGeom(ex,ed),d=tileRect(sc,ed);
+  ed.cvs.style.left=((d.x-ex.cx*sc.w+g.cw/2)*100/sc.w)+'cqw';
+  ed.cvs.style.top=((d.y-ex.cy*sc.h+g.ch/2)*100/sc.w)+'cqw';
+}
+function placeEdit(sc,ex,refresh=true,plain=false){
+  const ed=sc.el.edits.get(ex.id),el=ed.el;el.style.left=(ex.cx*100)+'%';el.style.top=(ex.cy*100)+'%';
+  if(!ed.lay.pair) snapTile(sc,ed);
+  const orig=isOriginal(sc,ex);ed.cov.style.visibility=orig?'hidden':'';ed.cvs.style.visibility=orig?'hidden':'';   // 손대지 않았으면 원래 그림 그대로(끌어 옮기면 바로 보이게 여기서)
+  syncHosts(sc,ed);
+  if(refresh) refreshPairs(sc,ed,plain);
+}
+function mountEdit(sc,ex,lay,cover,data){
+  const p=ex.det.patch,sheets=lay.pair?{single:sparse(data,p,lay.pair.single),empty:sparse(data,p,lay.pair.empty)}:null;
+  cover=sheets?sheets.single:sparse(data,p,cover);
+  const cov=document.createElement('canvas');cov.width=cover.width;cov.height=cover.height;cov.getContext('2d').putImageData(cover,0,0);
+  Object.assign(cov.style,{left:p.x/sc.w*100+'%',top:p.y/sc.h*100+'%',width:p.w/sc.w*100+'%',height:p.h/sc.h*100+'%'});
+  sc.el.covers.appendChild(cov);
+  const el=document.createElement('div');el.className='xchip';el.tabIndex=0;el.setAttribute('role','button');el.setAttribute('aria-label','기존 칩');
+  const cvs=document.createElement('canvas');el.appendChild(cvs);sc.el.editLayer.appendChild(el);
+  const ed={ex,lay,el,cvs,cov,both:false,sheets};
+  sc.el.edits.set(ex.id,ed);
+  // 안에 든 칩의 가림은 바깥 칩 가림 밑에: 바깥 칩을 고치면 그 가림이 배지 자리까지 덮는다(PNG·짝 판도 이 순서)
+  const host=[...sc.el.edits.values()].find(x=>x!==ed&&holds(x.ex.det.chip,ex.det.chip));
+  if(host){
+    host.cov.before(cov);
+    const ordered=new Map();
+    for(const [id,entry] of sc.el.edits){
+      if(entry===host) ordered.set(ex.id,ed);
+      if(entry!==ed) ordered.set(id,entry);
+    }
+    sc.el.edits=ordered;
+  }
+  if(!Number.isFinite(ex.z)) ex.z=topZ(sc,ex)+1;     // 새로 고른 칩은 맨 위(저장해 둔 작업은 저장한 순서 그대로)
+  if(lay.pair){
+    if(!sc.el.pairCount){
+      for(const item of sc.el.edits.values()) item.lastTile=tileRect(sc,item);
+    }
+    sc.el.pairCount=(sc.el.pairCount||0)+1;
+    for(const item of sc.el.edits.values()){
+      if(!item.lay.pair||item.lay.pair.emitting===lay.pair.emitting||
+          iou(item.ex.det.chip,lay.pair.chip)<.8||iou(item.lay.pair.chip,ex.det.chip)<.8) continue;
+      ed.mate=item;item.mate=ed;
+      // 원본의 겹침 순서대로 빛을 내는 칩 위에 빛을 받는 칩을 그린다.
+      if(lay.pair.emitting){
+        item.cov.before(cov);item.el.before(el);
+        const ordered=new Map();
+        for(const [id,entry] of sc.el.edits){
+          if(entry===item) ordered.set(ex.id,ed);
+          if(entry!==ed) ordered.set(id,entry);
+        }
+        sc.el.edits=ordered;
+      }
+      break;
+    }
+  }
+  renderEdit(sc,ex);bindEdit(sc,ex,el);
+}
+function renderEdit(sc,ex,plain=false){
+  const ed=sc.el.edits.get(ex.id);if(!ed) return;
+  const g=exGeom(ex,ed),q=v=>(v/sc.w*100).toFixed(4)+'cqw',el=ed.el,cv=ed.cvs;
+  placeEdit(sc,ex,false);
+  el.style.width=q(g.cw);el.style.height=q(g.ch);el.style.borderRadius=q(Math.min(ex.det.r*ex.k,g.ch/2,g.cw/2));
+  const W=Math.max(1,Math.ceil(g.pw)),H=Math.max(1,Math.ceil(g.ph));
+  cv.width=W;cv.height=H;                              // 크기를 다시 주면 비워진다
+  if(!ed.lay.pair){ChipEdit.drawPatch(cv.getContext('2d'),sc.img,ex.det,ed.lay,ex.len,0,0,ex.k,false,overOf(sc,ed));ed.overKey=overKey(sc,ed);}
+  Object.assign(cv.style,{width:q(W),height:q(H)});    // 자리(left·top)는 placeEdit가 정수 픽셀로
+  el.classList.toggle('is-hidden',ex.hidden);
+  refreshPairs(sc,ed,plain);
+}
+function bindEdit(sc,ex,el){
+  let st=null;
+  el.addEventListener('pointerdown',e=>{
+    if(e.button>0||picking) return;e.stopPropagation();
+    try{el.setPointerCapture(e.pointerId);}catch(_){}
+    const r=sc.el.frame.getBoundingClientRect();
+    st={x:e.clientX,y:e.clientY,cx:ex.cx,cy:ex.cy,w:r.width,h:r.height,moved:false};
+  });
+  el.addEventListener('pointermove',e=>{
+    if(!st) return;const dx=e.clientX-st.x,dy=e.clientY-st.y;
+    if(!st.moved&&Math.hypot(dx,dy)<4) return;
+    if(!st.moved){releaseSel(sc.id,ex.id,'edit');raiseEdit(sc,ex);}   // 고르기만 한 다른 칩은 먼저 뺀다(단추를 끌면 고르기만 한 숫자도 따라가게)
+    st.moved=true;ex.cx=clamp(st.cx+dx/st.w);ex.cy=clamp(st.cy+dy/st.h);placeEdit(sc,ex,true,true);
+  });
+  el.addEventListener('pointerup',e=>{if(!st) return;const moved=st.moved;   // 손 뗀 자리로 끝낸다(새 칩과 같은 까닭)
+    if(moved){ex.cx=clamp(st.cx+(e.clientX-st.x)/st.w);ex.cy=clamp(st.cy+(e.clientY-st.y)/st.h);}
+    st=null;if(moved) placeEdit(sc,ex);selectEdit(sc.id,ex.id,!moved);if(moved) persist();});
+  el.addEventListener('pointercancel',()=>{if(st&&st.moved){placeEdit(sc,ex);persist();}st=null;});
+  el.addEventListener('touchend',e=>{if(e.cancelable) e.preventDefault();},{passive:false});
+  el.addEventListener('touchmove',e=>{if(e.cancelable) e.preventDefault();},{passive:false});   // 새 칩과 같은 까닭
+  el.addEventListener('keydown',e=>{
+    if(e.key==='Enter'||e.key===' '){e.preventDefault();selectEdit(sc.id,ex.id,true);return;}
+    const k={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!k) return;
+    e.preventDefault();
+    // 다른 칩 판이 열려 있으면 옮기는 칩을 고른다(끌기를 끝냈을 때와 같다): 고르기만 한 칩은 빠지고(안에 든 숫자는 단추를 따라감) 판은 옮기는 칩을 고친다
+    const s=state.sel;if(s&&!(s.kind==='edit'&&s.sid===sc.id&&s.cid===ex.id)) selectEdit(sc.id,ex.id,false);
+    const step=e.shiftKey?.02:.005;raiseEdit(sc,ex);ex.cx=clamp(ex.cx+k[0]*step);ex.cy=clamp(ex.cy+k[1]*step);placeEdit(sc,ex);syncEditSheet(sc,ex);persist();
+  });
+}
+/* 저장해 둔 작업을 다시 열 때: 늘이기 정보·가림 그림은 저장하지 않고 그림에서 다시 만든다 */
+function restoreEdits(sc){
+  let data=null;try{data=readImage(sc);}catch(e){}
+  sc.edits=sc.edits.filter(ex=>{
+    if(!data||!window.ChipEdit||!inImg(sc,ex.det.chip)||!inImg(sc,ex.det.patch)) return false;
+    try{
+      if(!Number.isFinite(ex.cx)||!Number.isFinite(ex.cy)){const o=originOf(sc,ex);ex.cx=o.cx;ex.cy=o.cy;}
+      const lay=ChipEdit.analyze(data,ex.det);
+      mountEdit(sc,ex,lay,lay.pair?.single||ChipEdit.cover(data,ex.det.patch),data);return true;
+    }catch(e){unmountEdit(sc,ex);return false;}
+  });
+  // 고르기만 하고 닫은 칩(손대지 않은 칩)은 뺀다: 남아 있으면 단추를 옮길 때 안의 숫자가 옛 자리에 남는다
+  for(const ex of sc.edits.filter(x=>isOriginal(sc,x))) unmountEdit(sc,ex);
+  sc.edits=sc.edits.filter(ex=>sc.el.edits.has(ex.id));
+}
+function setPicking(on){
+  picking=!!on;document.body.classList.toggle('picking',picking);$('#pick').setAttribute('aria-pressed',String(picking));
+  if(picking){if(state.sel) deselect();}
+  else{imgCache.clear();unflash();}            // 고르기가 끝나면 '못 찾음' 알림도 거둔다
+}
+/* spec = 누른 점 {x,y} 또는 끌어서 감싼 상자 {box} (그림 픽셀) */
+function pickAt(sc,spec){
+  if(!window.ChipEdit) return;
+  // 지금 보이는 기존 칩(옮긴 것 포함)을 누르거나 감싸면 그것을 고른다(밑에 깔린 원래 그림을 다시 찾지 않게).
+  // 누르기 = 위에 보이는 칩. 감싸기 = 가운데가 네모 안에 든 칩 가운데 네모와 가장 잘 맞는 칩
+  const order=zOrder(sc).map(ed=>ed.ex),b=spec.box;   // 화면에서 위에 보이는 칩부터
+  let best=null,fit=0;
+  for(let i=order.length-1;i>=0;i--){
+    const ex=order[i];if(ex.hidden) continue;const r=editRect(sc,ex);
+    if(!b){if(spec.x>=r.x&&spec.x<=r.x+r.w&&spec.y>=r.y&&spec.y<=r.y+r.h){best=ex;break;}continue;}
+    if(r.x+r.w/2>=b.x&&r.x+r.w/2<=b.x+b.w&&r.y+r.h/2>=b.y&&r.y+r.h/2<=b.y+b.h){const v=iou(r,b);if(!best||v>fit){fit=v;best=ex;}}
+  }
+  if(best&&(!b||fit>=.5)){setPicking(false);selectEdit(sc.id,best.id,true);return;}
+  let data=null,det=null;
+  try{
+    data=imageData(sc);
+    det=(spec.box&&nestedPick(sc,data,spec.box))||   // 옮기거나 키운 칩 안의 배지를 감쌌으면 그 칩의 원래 그림에서
+      ChipEdit.detect(data,spec.box?{box:spec.box,dp:dpOf(sc)}:{x:Math.round(spec.x),y:Math.round(spec.y),dp:dpOf(sc)});
+  }catch(e){det=null;}
+  const found=!!det&&okRect(det.chip)&&okRect(det.patch)&&inImg(sc,det.patch);
+  // 네모 안에 고친 칩(숫자)이 있어도, 네모가 그 칩을 품은 바깥 칩(단추)에 더 잘 맞고 그 바깥 칩이 손대지 않은 채 원래 자리에 보이면 바깥 칩(단추 전체를 감쌈).
+  // 바깥 칩은 원래 그림에서 윤곽으로 찾은 것만: 윤곽을 못 찾아 감싼 네모를 그대로 돌려준 것(guess)은 치지 않는다
+  const host=found&&!det.guess&&!!best&&holds(det.chip,best.det.chip)&&iou(det.chip,b)>fit&&
+    !sc.edits.some(x=>overlaps(x.det.chip,det.chip)&&!holds(det.chip,x.det.chip));
+  if(best&&!host){setPicking(false);selectEdit(sc.id,best.id,true);return;}
+  if(!found){flash('칩 못 찾음 · 끌어서 감싸기');return;}
+  const same=sc.edits.find(ex=>iou(ex.det.chip,det.chip)>.6);   // 이미 고친 칩의 원래 자리(지운 칩 포함)
+  if(same){setPicking(false);selectEdit(sc.id,same.id,true);return;}
+  const ex={id:nid(),det:{chip:{...det.chip},patch:{...det.patch},r:+det.r||0},cx:0,cy:0,k:1,len:1,hidden:false,z:bottomZ(sc)-1};   // 원래 그림과 같은 층: 먼저 옮겨 둔 칩 밑
+  let lay,cov;
+  try{lay=ChipEdit.analyze(data,ex.det);cov=lay.pair?.single||ChipEdit.cover(data,ex.det.patch);}catch(e){flash('칩 못 찾음 · 끌어서 감싸기');return;}
+  Object.assign(ex,baseOf(sc,ex));                    // 바깥 칩 안에 보이는 자리·크기에서(고르자마자 튀지 않게)
+  sc.edits.push(ex);mountEdit(sc,ex,lay,cov,data);
+  setPicking(false);persist();selectEdit(sc.id,ex.id,true);
+}
+
 /* ---------- 칩 설정 판 ---------- */
+/* state.sel = {sid, cid, kind}: kind 'chip' = 새 칩(sc.chips), 'edit' = 기존 칩(sc.edits) */
+function selEl(){
+  if(!state.sel) return null;const p=getS(state.sel.sid);if(!p) return null;
+  if(state.sel.kind==='edit'){const ed=p.el.edits.get(state.sel.cid);return ed?ed.el:null;}
+  return p.el.chips.get(state.sel.cid)||null;
+}
+/* 아무것도 바꾸지 않은 기존 칩(잘못 고른 것 포함)은 고름이 끝나면 뺀다: 원래 그림과 같아 남길 까닭이 없다 */
+function isOriginal(sc,ex){
+  if(ex.hidden||ex.len!==1) return false;
+  const b=baseOf(sc,ex);return Math.abs(ex.k-b.k)<=1e-9&&Math.abs(ex.cx-b.cx)<=1e-6&&Math.abs(ex.cy-b.cy)<=1e-6;
+}
+function unmountEdit(sc,ex){
+  const ed=sc.el.edits.get(ex.id);
+  if(!ed) return;
+  ed.el.remove();ed.cov.remove();sc.el.edits.delete(ex.id);
+  if(ed.lay.pair) sc.el.pairCount--;
+  if(ed.mate) ed.mate.mate=null;
+  syncHosts(sc,ed);
+  refreshPairs(sc,ed);
+}
+function dropEdit(sc,ex){
+  unmountEdit(sc,ex);sc.edits=sc.edits.filter(x=>x!==ex);persist();
+}
+function releaseSel(sid,cid,kind){
+  const s=state.sel;if(!s||s.kind!=='edit'||(kind==='edit'&&s.sid===sid&&s.cid===cid)) return;
+  const sc=getS(s.sid),ex=sc&&sc.edits.find(x=>x.id===s.cid);if(ex&&isOriginal(sc,ex)) dropEdit(sc,ex);
+}
 function select(sid,cid,reveal){
-  if(state.sel){const p=getS(state.sel.sid);const pb=p&&p.el.chips.get(state.sel.cid);if(pb) pb.classList.remove('is-sel');}
+  if(picking) setPicking(false);releaseSel(sid,cid,'chip');
+  const pe=selEl();if(pe) pe.classList.remove('is-sel');
   const sc=getS(sid);const c=sc&&sc.chips.find(c=>c.id===cid);if(!c) return;
-  state.sel={sid,cid};sc.active=cid;sc.el.chips.get(cid).classList.add('is-sel');
+  state.sel={sid,cid,kind:'chip'};sc.active=cid;sc.el.chips.get(cid).classList.add('is-sel');
   openSheet(sc,c,reveal);
 }
-function deselect(){
-  if(state.sel){const p=getS(state.sel.sid);const pb=p&&p.el.chips.get(state.sel.cid);if(pb) pb.classList.remove('is-sel');}
-  state.sel=null;$('#sheet').hidden=true;document.body.classList.remove('sheet-open');
+function selectEdit(sid,eid,reveal){
+  if(picking) setPicking(false);releaseSel(sid,eid,'edit');
+  const pe=selEl();if(pe) pe.classList.remove('is-sel');
+  const sc=getS(sid);const ex=sc&&sc.edits.find(x=>x.id===eid);if(!ex) return;
+  state.sel={sid,cid:eid,kind:'edit'};sc.el.edits.get(eid).el.classList.add('is-sel');
+  openEditSheet(sc,ex,reveal);
 }
-function cur(){if(!state.sel) return [];const sc=getS(state.sel.sid);const c=sc&&sc.chips.find(c=>c.id===state.sel.cid);return c?[sc,c]:[];}
+function deselect(){
+  releaseSel();
+  const pe=selEl();if(pe) pe.classList.remove('is-sel');
+  state.sel=null;$('#sheet').hidden=true;document.body.classList.remove('sheet-open','bar-free');
+}
+function cur(){if(!state.sel||state.sel.kind!=='chip') return [];const sc=getS(state.sel.sid);const c=sc&&sc.chips.find(c=>c.id===state.sel.cid);return c?[sc,c]:[];}
+function curEdit(){if(!state.sel||state.sel.kind!=='edit') return [];const sc=getS(state.sel.sid);const ex=sc&&sc.edits.find(x=>x.id===state.sel.cid);return ex?[sc,ex]:[];}
 function renderSwatch(sc,c){
   const sw=$('#swatch');sw.className='swatch th-'+sc.theme;sw.replaceChildren();
   for(const [k,V] of Object.entries(VARIANTS)){
@@ -407,17 +3471,36 @@ function renderSwatch(sc,c){
   }
 }
 function renderSeg(sc){for(const b of document.querySelectorAll('.seg button')) b.setAttribute('aria-pressed',String(b.dataset.theme===sc.theme));}
+function showSheet(kind,label,target,reveal){
+  $('#gChip').hidden=kind!=='chip';$('#gEdit').hidden=kind!=='edit';
+  const sh=$('#sheet');sh.setAttribute('aria-label',label);sh.hidden=false;document.body.classList.add('sheet-open');
+  const H=sh.offsetHeight;document.documentElement.style.setProperty('--sheet-h',H+'px');
+  document.body.classList.toggle('bar-free',innerHeight-H-12-($('.bar').offsetHeight+8)<target.getBoundingClientRect().height+16);
+  if(reveal){
+    const r=target.getBoundingClientRect(),top=Math.max(0,$('.bar').getBoundingClientRect().bottom)+8,bottom=innerHeight-H-12;
+    const by=r.bottom>bottom?r.bottom-bottom:r.top<top?r.top-top:0;
+    if(by) scrollBy({top:by,behavior:reduceMotion.matches?'auto':'smooth'});
+  }
+}
 function openSheet(sc,c,reveal){
   renderSwatch(sc,c);renderSeg(sc);
   const one=$('#one');one.value=c.t??'';one.placeholder=state.text;
   const v=Math.round(sc.mul*100);$('#size').value=v;$('#sizeOut').textContent=v+'%';
-  const sh=$('#sheet');sh.hidden=false;document.body.classList.add('sheet-open');
-  const H=sh.offsetHeight;document.documentElement.style.setProperty('--sheet-h',H+'px');
-  if(reveal){
-    const r=sc.el.chips.get(c.id).getBoundingClientRect(),top=$('.bar').offsetHeight+8,bottom=innerHeight-H-12;
-    const by=r.bottom>bottom?r.bottom-bottom:r.top<top?r.top-top:0;
-    if(by) scrollBy({top:by,behavior:reduceMotion.matches?'auto':'smooth'});
-  }
+  showSheet('chip','칩 설정',sc.el.chips.get(c.id),reveal);
+}
+function openEditSheet(sc,ex,reveal){
+  syncEditSheet(sc,ex);
+  showSheet('edit','기존 칩 설정',sc.el.edits.get(ex.id).el,reveal);
+}
+function syncEditSheet(sc,ex){
+  const [s2,e2]=curEdit();if(e2!==ex) return;           // 판이 이 칩을 보고 있을 때만
+  const ed=sc.el.edits.get(ex.id);
+  const mn=Math.max(10,Math.min(100,Math.ceil(ChipEdit.minLen(ex.det,ed.lay)*100-1e-6)));
+  const L=$('#eLen'),Z=$('#eSize'),lv=Math.round(Math.max(ex.len,mn/100)*100),zv=Math.round(ex.k*100);
+  L.min=mn;L.value=lv;$('#eLenOut').textContent=lv+'%';
+  Z.value=zv;$('#eSizeOut').textContent=zv+'%';
+  $('#eReset').disabled=isOriginal(sc,ex);
+  const h=$('#eHide');h.textContent=ex.hidden?'되살리기':'지우기';h.classList.toggle('btn-del',!ex.hidden);
 }
 function bindSheet(){
   $('#one').addEventListener('input',e=>{const [sc,c]=cur();if(!c) return;c.t=e.target.value===''?null:e.target.value;sc.el.chips.get(c.id).textContent=chipText(c);persist();});
@@ -431,7 +3514,22 @@ function bindSheet(){
     sc.active=sc.chips[0]?sc.chips[0].id:null;persist();
   });
   $('#done').addEventListener('click',deselect);
-  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&state.sel) deselect();});
+  // 기존 칩 판
+  const editIn=(fn,plain=false)=>()=>{const [sc,ex]=curEdit();if(!ex) return;fn(sc,ex);renderEdit(sc,ex,plain);syncEditSheet(sc,ex);persist();};
+  // 막대를 미는 동안(input)은 가볍게 그리고, 놓으면(change) 정확히 다시 그린다(빛 짝 칩이 폰에서 끊기지 않게)
+  $('#eLen').addEventListener('input',editIn((sc,ex)=>{ex.len=+$('#eLen').value/100;},true));
+  $('#eSize').addEventListener('input',editIn((sc,ex)=>{ex.k=+$('#eSize').value/100;},true));
+  for(const id of ['#eLen','#eSize']) $(id).addEventListener('change',()=>{const [sc,ex]=curEdit();if(ex) placeEdit(sc,ex);});
+  $('#eReset').addEventListener('click',editIn((sc,ex)=>{const b=baseOf(sc,ex);ex.cx=b.cx;ex.cy=b.cy;ex.k=b.k;ex.len=1;ex.hidden=false;lowerEdit(sc,ex);}));
+  // 손대지 않은 채 지운 칩은 지운 동안 그대로면 되살릴 때 지금 손대지 않은 자리로(지운 숫자의 단추를 옮겼으면 옮긴 단추 안)
+  $('#eHide').addEventListener('click',editIn((sc,ex)=>{
+    if(!ex.hidden){ex.was=isOriginal(sc,ex)?{cx:ex.cx,cy:ex.cy,k:ex.k}:null;ex.hidden=true;return;}
+    const w=ex.was;ex.hidden=false;delete ex.was;
+    if(w&&w.cx===ex.cx&&w.cy===ex.cy&&w.k===ex.k&&ex.len===1) Object.assign(ex,baseOf(sc,ex));
+  }));
+  $('#eDone').addEventListener('click',deselect);
+  $('#pick').addEventListener('click',()=>setPicking(!picking));
+  document.addEventListener('keydown',e=>{if(e.key!=='Escape') return;if(picking) setPicking(false);else if(state.sel) deselect();});
   // 폰 키보드의 '완료'(Enter)로 키보드를 닫는다
   for(const el of [$('#all'),$('#one')]) el.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();e.target.blur();}});
 }
@@ -462,6 +3560,7 @@ function canShareFiles(){
 /* ---------- 시작 ---------- */
 async function boot(){
   buildChipCss();bindSheet();syncBarH();addEventListener('resize',syncBarH);
+  if('ResizeObserver' in window) new ResizeObserver(()=>{const sh=$('#sheet');if(!sh.hidden) document.documentElement.style.setProperty('--sheet-h',sh.offsetHeight+'px');}).observe($('#sheet'));
   if(canShareFiles()) document.body.dataset.share='1';
   const all=$('#all');
   all.addEventListener('input',()=>{
