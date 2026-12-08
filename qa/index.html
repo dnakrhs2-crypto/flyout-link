@@ -175,7 +175,8 @@ input[type=range]{width:100%;height:40px;margin:0;accent-color:var(--accent);cur
 /* 들어가기 전에는 로그인만 */
 body.qa-out .bar,body.qa-out .view,body.qa-out #sheet{display:none!important}
 .qa-login{min-height:100dvh;display:grid;align-content:start;justify-items:center;gap:12px;padding:calc(18dvh + env(safe-area-inset-top)) 16px 24px}
-.gsi{width:min(100%,300px);min-height:44px;display:grid;justify-items:center}
+/* 구글 단추 틀(아이프레임) 문서는 밝은 설정이라, 어두운 페이지에서 설정이 다르면 브라우저가 틀 뒤를 흰색으로 칠한다 → 단추 자리만 밝은 설정 */
+.gsi{width:min(100%,300px);min-height:44px;display:grid;justify-items:center;color-scheme:light}
 .gsi:empty{border-radius:999px;background:var(--pill);animation:qawait 1.6s ease-in-out infinite alternate}
 .qa-err{min-height:18px;max-width:300px;margin:0;font-size:13px;line-height:18px;color:var(--danger);text-align:center}
 /* 목업 업데이트·목업 테마는 QA 에 없다(테마 = 에뮬레이터 앱 테마, 실시간 화면 아래) */
@@ -207,20 +208,41 @@ body.qa-live #list{flex:1;min-height:0;display:flex;flex-direction:column}
 .dot.on{opacity:1;transform:scale(1);transition:none}
 .cover{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;gap:12px;padding:24px;text-align:center;
   background:color-mix(in srgb,var(--canvas) 80%,transparent);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
-.cover p{margin:0;font-size:15px;line-height:20px;font-weight:600;color:var(--text2)}
+.cover p{margin:0;font-size:15px;line-height:20px;font-weight:600;color:var(--text2);overflow-wrap:anywhere}
 .float{position:absolute;left:50%;top:14px;transform:translateX(-50%)}
 .float:active{transform:translateX(-50%) scale(.96)}
 .toast{position:absolute;left:50%;top:8px;z-index:1;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);margin:0;text-align:center;
   padding:8px 14px;border-radius:12px;background:var(--overlay);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:var(--depth-floating);
-  font-size:13px;line-height:18px;color:var(--text);pointer-events:none}
+  font-size:13px;line-height:18px;color:var(--text);overflow-wrap:anywhere;pointer-events:none}
 .toast.bad{color:var(--danger)}
 .toast:empty{display:none}
-#qaOpenApp:not([hidden])~.toast{top:58px}
+#qaOpenApp:not([hidden])~.toast{top:70px}             /* 'Flyout 열기' 밑: 14 + 단추 44 + 12 */
+/* 목업 .btn 이 뒤에 있어 .btn-sm 이 안 먹는다 → 마우스 화면에서만 작은 단추(손가락 화면은 44px 그대로) */
+@media (pointer:fine){
+  #qaLive .btn-sm{min-height:32px;padding:0 12px;font-size:13px;line-height:18px}
+  #qaOpenApp:not([hidden])~.toast{top:58px}
+}
 .dock{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .dock .btn{min-height:48px;touch-action:manipulation}
 .dock .tseg button{touch-action:manipulation}
 .tseg button:disabled{cursor:default;opacity:.5}
 .shot{min-width:104px}
+/* 넓은 화면(노트북·데스크톱): 폰 화면이 높이를 다 쓰고 조작 줄·아래 줄은 폰 오른쪽 칸으로(1366x768 에서 폰 폭 201→254px).
+   묶음 탭은 '내 화면' 페이지와 같은 자리·폭 그대로 */
+@media (min-width:720px){
+  body.qa-live .view{max-width:none}
+  body.qa-live #nav{align-self:center;width:min(100%,448px)}
+  body.qa-live #list{container-type:size}
+  #qaLive{--side:260px;--pw:min(calc(100cqw - var(--side) - 60px),calc(100cqh * 1080 / 2340));display:grid;
+    grid-template-columns:1fr var(--pw) var(--side) 1fr;grid-template-rows:auto minmax(0,1fr) auto;gap:16px 20px}
+  #qaLive .stage{grid-column:2;grid-row:1/-1}
+  #qaLive .strip{grid-column:3;grid-row:1;flex-wrap:wrap;gap:12px 8px}
+  /* 잡은 사람 표시는 줄이지 않는다: 계정 단추와 한 줄에 안 들면 계정 단추가 아랫줄 오른쪽으로(가로 폰·태블릿·긴 계정 이름) */
+  #qaLive .hold{flex:1 0 auto;max-width:100%}
+  #qaLive .addw{order:1;margin-left:auto}
+  #qaRel{order:2;flex:1 1 100%}
+  #qaLive .dock{grid-column:3;grid-row:3;flex-direction:column;align-items:stretch;gap:10px}
+}
 @media (prefers-reduced-motion:reduce){.dot{transition:none}.phone:not(.has)::before,.gsi:empty{animation:none}}
 </style>
 </head>
@@ -4204,11 +4226,12 @@ function qaRender(){
   else cover.hidden=true;
   $('#qaOpenApp').hidden=!on||d.app_front;
 }
+async function qaStatusNow(){const r=await qaApi('status');if(!r.ok) throw new Error('status '+r.status);const d=await r.json();qa.dev={...qa.dev,...d};setCtl(d.control||null);qaRender();}
 async function qaPoll(){
   clearTimeout(qa.statusT);
   if(!qa.auth||document.hidden||state.page!==LIVE_ID||qa.statusBusy) return;
   qa.statusBusy=true;
-  try{const r=await qaApi('status');if(r.ok){const d=await r.json();qa.dev={...qa.dev,...d};setCtl(d.control||null);qaRender();}}
+  try{await qaStatusNow();}
   catch(e){if(e instanceof QaAuthError){qa.statusBusy=false;return;}}
   qa.statusBusy=false;
   if(qa.auth&&!document.hidden&&state.page===LIVE_ID) qa.statusT=setTimeout(qaPoll,qa.dev.emulator==='on'?4000:2500);
@@ -4242,7 +4265,8 @@ async function qaStream(){
   }finally{qa.streaming=false;}
 }
 
-/* ---------- 조작: 성공하면 내가 잡은 것으로, 남이 잡았으면(409) 그 이름, 목업 업데이트 중(423) ---------- */
+/* ---------- 조작: 성공하면 내가 잡은 것으로, 남이 잡았으면(409) 그 이름, 목업 업데이트 중(423) ----------
+   남이 잡았다고 알고 있어도 보낸다: 상태는 4초마다라 그새 놓았을 수 있고(놓은 직후 첫 누름이 버려지던 것), 판정은 서버 잠금이 한다 */
 async function qaAfter(r,fail){
   if(r.ok){setCtl({holder:qa.auth&&qa.auth.name,mine:true,left:120});return true;}
   if(r.status===409){
@@ -4257,11 +4281,10 @@ async function qaAfter(r,fail){
   return false;
 }
 async function qaControl(path,body,fail){
-  if(heldByOther()){blockedToast();return false;}
   try{return await qaAfter(await qaApi(path,{body}),fail);}
   catch(e){if(!(e instanceof QaAuthError)) qaToast('연결이 안 돼',1);return false;}
 }
-function qaSend(o){if(heldByOther()){blockedToast();return;}if(qa.queue.length>=4) return;qa.queue.push(o);if(!qa.sending) qaDrain();}
+function qaSend(o){if(qa.queue.length>=4) return;qa.queue.push(o);if(!qa.sending) qaDrain();}
 async function qaDrain(){
   qa.sending=true;
   try{
@@ -4281,7 +4304,6 @@ function qaShowDot(p,on){qaDot.style.left=p.px+'px';qaDot.style.top=p.py+'px';qa
 qaPh.addEventListener('pointerdown',e=>{
   if(!e.isPrimary||e.button>0||!$('#qaCover').hidden||e.target.closest('button')) return;
   e.preventDefault();
-  if(heldByOther()){blockedToast();return;}
   try{qaPh.setPointerCapture(e.pointerId);}catch(err){}
   const p=qaPoint(e);qaG={id:e.pointerId,a:p,t:performance.now(),moved:false};qaShowDot(p,true);
 });
@@ -4306,10 +4328,14 @@ $('#qaOpenApp').addEventListener('click',async()=>{const b=$('#qaOpenApp');b.dis
 $('#qaCoverBtn').addEventListener('click',async()=>{const b=$('#qaCoverBtn');b.disabled=true;await qaControl('emulator',{action:'start'},'켜지 못했어');b.disabled=false;qaPoll();});
 $('#qaTheme').addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b||b.disabled) return;
-  const night=b.dataset.night==='true';if(qa.dev.night===night) return;
-  if(heldByOther()){blockedToast();return;}
-  const was=qa.dev.night;qa.dev.night=night;qaRender();
-  if(!await qaControl('theme',{night},'바꾸지 못했어')){qa.dev.night=was;qaRender();}
+  const night=b.dataset.night==='true';
+  if(qa.dev.night===night){                            // 같은 테마로 보여도 남이 막 바꿨을 수 있다(상태는 4초마다): 지금 상태를 받아 보고 정말 같으면 그대로(조작을 잡지 않는다)
+    try{await qaStatusNow();}catch(e){if(!(e instanceof QaAuthError)) qaToast('연결이 안 돼',1);return;}
+    if(qa.dev.night===night) return;
+  }
+  const was=qa.dev.night,early=!heldByOther();          // 남이 잡았다고 알면 미리 바꾸지 않는다(막히면 화면이 깜빡이니까)
+  if(early){qa.dev.night=night;qaRender();}
+  if(!await qaControl('theme',{night},'바꾸지 못했어')){if(early){qa.dev.night=was;qaRender();}}
   qaPoll();
 });
 $('#qaRel').addEventListener('click',async()=>{
@@ -4320,18 +4346,30 @@ $('#qaRel').addEventListener('click',async()=>{
 });
 
 /* ---------- 캡처 → '내 화면'에 넣고 그 화면으로(칩을 바로 넣는다) ---------- */
+/* 캡처를 받는 사이 다른 탭이 작업을 저장해도 바로 다시 불러오지 않는다(받던 캡처가 사라지니까): 캡처가 끝나면 저장본에 넣고 다시 불러온다 */
+const qaReloadNow=reloadKeep;
+reloadKeep=function(url){if(qa.shooting){qa.reloadLater=true;return;}qaReloadNow(url);};
 $('#qaShot').addEventListener('click',async()=>{
-  const b=$('#qaShot');if(b.disabled) return;b.disabled=true;qa.shooting=true;
+  const b=$('#qaShot');if(b.disabled) return;b.disabled=true;qa.shooting=true;let gone=false;
   try{
     const r=await qaApi('shot');
     if(r.status===423){qaToast('목업 업데이트 중이라 캡처가 막혀 있어',1);return;}
     if(!r.ok){qaToast('캡처하지 못했어',1);return;}
-    const night=r.headers.get('X-Night')==='true',png=new Blob([await r.arrayBuffer()],{type:'image/png'});
-    const sc=await addScreen({blob:png,theme:night?'dark':'light'});
+    const theme=r.headers.get('X-Night')==='true'?'dark':'light',png=new Blob([await r.arrayBuffer()],{type:'image/png'});
+    if(stale()){                                       // 받는 사이 다른 탭이 작업을 바꿨다: 이 탭의 옛 작업으로 덮지 않게 저장본에 바로 넣고 그 화면으로 다시 불러온다(목업의 실시간 캡처와 같은 방법)
+      let s=null;try{s=await addSaved(png,theme);}catch(e){}
+      if(!s){qaToast('캡처를 넣지 못했어',1);return;}
+      try{sessionStorage.setItem(VKEY,JSON.stringify({page:s.id}));}catch(e){}
+      gone=true;location.reload();return;
+    }
+    const sc=await addScreen({blob:png,theme});
     if(!sc){qaToast('캡처를 넣지 못했어',1);return;}
     labelScreens();showPage(sc);
   }catch(e){if(!(e instanceof QaAuthError)) qaToast('연결이 안 돼',1);}
-  finally{qa.shooting=false;b.disabled=qa.dev.emulator!=='on'&&qa.dev.emulator!=='';}
+  finally{
+    qa.shooting=false;b.disabled=qa.dev.emulator!=='on'&&qa.dev.emulator!=='';
+    if(qa.reloadLater&&!gone){qa.reloadLater=false;if(document.visibilityState==='visible'&&stale()) reloadKeep();}
+  }
 });
 
 /* ---------- 계정(이름) → 로그아웃 ---------- */
@@ -4340,7 +4378,11 @@ $('#qaWho').addEventListener('click',()=>{
   const m=$('#qaWhoMenu'),open=m.hidden;m.hidden=!open;$('#qaWho').setAttribute('aria-expanded',String(open));
   if(open) $('#qaOut').focus({preventScroll:true});
 });
-document.addEventListener('pointerdown',e=>{if(!e.target.closest('#qaLive .addw')) closeWho();},true);
+document.addEventListener('pointerdown',e=>{
+  if(e.target.closest('#qaLive .addw')) return;
+  const open=!$('#qaWhoMenu').hidden;closeWho();
+  if(open&&e.target.closest('#qaPhone')){e.stopPropagation();e.preventDefault();}   // 메뉴를 닫으려고 폰 화면을 누른 것은 앱에 보내지 않는다
+},true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#qaWhoMenu').hidden){e.stopPropagation();closeWho(true);}},true);
 $('#qaOut').addEventListener('click',async()=>{
   closeWho();
