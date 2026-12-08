@@ -51,7 +51,23 @@ button,input{font:inherit;color:inherit}
 .bar-in{max-width:448px;margin:0 auto}            /* 아래 페이지 칸(480 - 좌우 16)과 같은 폭 */
 .lbl{display:block;margin:0 0 8px;font-size:13px;line-height:18px;color:var(--text3)}
 .bar-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 8px}
-.bar-top .lbl{margin:0}
+.bar-top .lbl{margin:0;white-space:nowrap}
+.bar-tools{display:flex;align-items:center;gap:8px}
+/* 좁은 폭(글자 크게 본 폰)에서 한 줄에 안 들어가면: 모든 칩·테마는 그대로, '목업 업데이트'만 다음 줄 오른쪽(fitBar) */
+.bar-top.narrow{flex-wrap:wrap;row-gap:8px}
+.bar-top.narrow .bar-tools{display:contents}
+.bar-top.narrow #theme{order:1}
+.bar-top.narrow #update{order:2;margin-left:auto}
+.btn-sm{min-height:32px;padding:0 12px;font-size:13px;line-height:18px}
+/* 화면 추가 = 사진에서 고르기 / 실시간 캡처(에뮬레이터 실제 앱) */
+.addw{position:relative}
+.menu{position:absolute;right:0;top:calc(100% + 8px);z-index:4;display:grid;min-width:184px;padding:6px;border-radius:16px;background:var(--sheet);box-shadow:var(--depth-floating)}
+.menu[hidden]{display:none}
+.mi{position:relative;min-height:44px;padding:0 14px;border:0;border-radius:10px;background:transparent;color:var(--text);font-size:15px;line-height:20px;font-weight:600;text-align:left;white-space:nowrap;cursor:pointer;transition:background-color .15s}
+.mi+.mi{margin-top:1px}
+.mi+.mi::before{content:'';position:absolute;left:14px;right:14px;top:-1px;height:1px;background:var(--border)}   /* 곧은 나눔 줄 */
+.mi:active{background:var(--pill)}
+.mi:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 /* 밝게·어둡게 = 앱 화면 그림과 칩 색, 이 도구 화면까지 */
 .tseg{display:grid;grid-template-columns:1fr 1fr;gap:2px;padding:3px;border-radius:999px;background:var(--pill)}
 .tseg button{min-height:32px;padding:0 14px;border:0;border-radius:999px;background:transparent;color:var(--text2);font-size:13px;line-height:18px;font-weight:600;white-space:nowrap;cursor:pointer;transition:background-color .2s,color .2s}
@@ -160,17 +176,26 @@ input[type=range]{width:100%;height:40px;margin:0;accent-color:var(--accent);cur
   <div class="bar-in">
     <div class="bar-top">
       <label class="lbl" for="all">모든 칩</label>
-      <div id="theme" class="tseg" role="group" aria-label="테마">
-        <button type="button" data-theme="light" aria-pressed="false">밝게</button>
-        <button type="button" data-theme="dark" aria-pressed="false">어둡게</button>
+      <div class="bar-tools">
+        <button id="update" type="button" class="btn btn-ctl btn-sm">목업 업데이트</button>
+        <div id="theme" class="tseg" role="group" aria-label="테마">
+          <button type="button" data-theme="light" aria-pressed="false">밝게</button>
+          <button type="button" data-theme="dark" aria-pressed="false">어둡게</button>
+        </div>
       </div>
     </div>
     <div class="bar-row">
       <input id="all" class="input" type="text" value="문구" autocomplete="off" enterkeyhint="done" spellcheck="false">
       <div class="bar-btns">
         <button id="pick" type="button" class="btn btn-ctl" aria-pressed="false">기존 칩</button>
-        <input id="file" class="vh" type="file" accept="image/*" multiple aria-label="화면 추가">
-        <label class="btn btn-acc" for="file">화면 추가</label>
+        <input id="file" class="vh" type="file" accept="image/*" multiple aria-label="화면 추가" tabindex="-1">
+        <div class="addw">
+          <button id="add" type="button" class="btn btn-acc" aria-expanded="false" aria-controls="addMenu">화면 추가</button>
+          <div id="addMenu" class="menu" hidden>
+            <button id="addPhoto" type="button" class="mi">사진에서 고르기</button>
+            <button id="addLive" type="button" class="mi">실시간 캡처</button>
+          </div>
+        </div>
       </div>
     </div>
     <p id="msg" class="msg" role="status" aria-live="polite"></p>
@@ -2881,6 +2906,9 @@ const PAGES=[
 const MINE='내 화면';                // '화면 추가'로 넣은 그림의 묶음
 const PAGE_OF=new Map(PAGES.flatMap(x=>x.p.map(([k,label])=>[k,{g:x.g,label}])));
 const ASSET_V='9b73b80f9f';
+const SCREEN_V={"calls-dark":"324d940dae","calls-light":"1dd736ac30","chat-dark":"3513665d44","chat-light":"6c6c00ca4b","dm-dark":"a8b15ab49e","dm-light":"4d63e788a7","explore-dark":"8ab555c7ff","explore-light":"e056ceea0f","following-dark":"944fdc7fc9","following-light":"06126cca47","live-dark":"927679a241","live-light":"0e92e3a405","me-dark":"a2da39146e","me-light":"4785bc3322","menu-dark":"f35c82725a","menu-light":"c9f8a02292","noti-dark":"c56705ce26","noti-light":"1361c10985","post-dark":"978ad4b5da","post-light":"f805757822","reserve-dark":"d8b1038fae","reserve-light":"b721fbdbef","story-dark":"a50067ec49","story-light":"0735ddc2e0","wallet-dark":"750535d3bc","wallet-light":"e73b09d744"};            // 그림마다 해시(앱 새 판으로 다시 찍으면 바뀐다)
+const SV_1208={"calls-dark":"324d940dae","calls-light":"1dd736ac30","chat-dark":"3513665d44","chat-light":"6c6c00ca4b","dm-dark":"a8b15ab49e","dm-light":"4d63e788a7","explore-dark":"8ab555c7ff","explore-light":"e056ceea0f","following-dark":"944fdc7fc9","following-light":"06126cca47","live-dark":"927679a241","live-light":"0e92e3a405","me-dark":"a2da39146e","me-light":"4785bc3322","menu-dark":"f35c82725a","menu-light":"c9f8a02292","noti-dark":"c56705ce26","noti-light":"1361c10985","post-dark":"978ad4b5da","post-light":"f805757822","reserve-dark":"d8b1038fae","reserve-light":"b721fbdbef","story-dark":"a50067ec49","story-light":"0735ddc2e0","wallet-dark":"750535d3bc","wallet-light":"e73b09d744"};   // 12/8 첫 판 그림(그림 표식 없이 저장된 작업은 이 그림에서 만든 것)
+const svOf=key=>({light:SCREEN_V[key+'-light'],dark:SCREEN_V[key+'-dark']});
 const pageUrl=(key,th)=>`screens/${key}-${th}.webp?v=${ASSET_V}`;
 const otherTheme=th=>th==='light'?'dark':'light';
 const TKEY='flyout-chip-theme';
@@ -2980,7 +3008,7 @@ async function idbPut(k,v){const d=await db();return new Promise((res,rej)=>{con
 async function idbPutNew(k,v){const d=await db();return new Promise((res,rej)=>{const tx=d.transaction(ST,'readwrite'),os=tx.objectStore(ST),q=os.get(k);q.onsuccess=()=>{if(q.result===undefined) os.put(v,k);};tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error);});}
 /* v2: 앱 화면은 page(그림은 페이지에서), 넣은 화면은 blob. 앱 화면의 기존 칩 고침은 테마마다 찾은 자리(dets)와 지금 자리의 기준(det) */
 function snapshot(){
-  return {v:2,text:state.text,page:state.page,screens:state.screens.map(s=>({id:s.id,page:s.page||undefined,blob:s.blob||undefined,theme:s.app?undefined:s.theme,mul:s.mul,active:s.active,
+  return {v:2,text:state.text,page:state.page,screens:state.screens.map(s=>({id:s.id,page:s.page||undefined,sv:s.app?svOf(s.page):undefined,blob:s.blob||undefined,theme:s.app?undefined:s.theme,mul:s.mul,active:s.active,
     chips:s.chips.map(c=>({id:c.id,cx:c.cx,cy:c.cy,v:c.v,t:c.t})),
     edits:[...s.edits,...s.parked].map(x=>({id:x.id,det:x.det,dets:x.dets,cx:x.cx,cy:x.cy,k:x.k,len:x.len,hidden:x.hidden,z:x.z,was:x.was}))}))};
 }
@@ -2991,16 +3019,17 @@ const RKEY='flyout-chip-rev',VKEY='flyout-chip-view';let myRev,workDirty=false;
 function revNow(){try{return localStorage.getItem(RKEY);}catch(e){return null;}}
 const stale=()=>myRev!==undefined&&revNow()!==myRev;
 function flush(){clearTimeout(saveT);saveT=0;const bump=workDirty;workDirty=false;
-  idbPut(SKEY,snapshot()).then(()=>{if(!bump) return;const r=Date.now().toString(36)+Math.random().toString(36).slice(2,7);try{localStorage.setItem(RKEY,r);myRev=r;}catch(e){}}).catch(()=>{});}
+  return idbPut(SKEY,snapshot()).then(()=>{if(!bump) return;const r=Date.now().toString(36)+Math.random().toString(36).slice(2,7);try{localStorage.setItem(RKEY,r);myRev=r;}catch(e){}}).catch(()=>{});}
 function persist(view){if(!view) workDirty=true;clearTimeout(saveT);saveT=setTimeout(flush,300);}   // view = 페이지만 옮김
-function reloadKeep(){
+function reloadKeep(url){                            // url = 새 판을 확실히 받을 주소(목업 업데이트 뒤: 캐시를 피하게 ?u=)
   try{const s=state.sel,p=s&&s.kind==='edit'&&getS(s.sid),ex=p&&p.edits.find(x=>x.id===s.cid);
-    sessionStorage.setItem(VKEY,JSON.stringify({page:state.page,sel:s,det:ex&&isOriginal(p,ex)?ex.det:null}));}catch(e){}
-  location.reload();
+    sessionStorage.setItem(VKEY,JSON.stringify({page:state.page,sel:s,det:ex&&isOriginal(p,ex)?ex.det:null,sv:p&&p.app&&p.th?svOf(p.page)[p.th]:null}));}catch(e){}
+  if(url) location.replace(url);else location.reload();
 }
 document.addEventListener('visibilitychange',()=>{
   if(document.visibilityState==='hidden'){if(saveT) flush();}
   else if(stale()) reloadKeep();
+  else pokeLive();
 });
 addEventListener('storage',e=>{if(e.key===RKEY&&document.visibilityState==='visible'&&stale()) reloadKeep();});
 
@@ -3659,10 +3688,16 @@ function pickAt(sc,spec){
   const same=sc.edits.find(ex=>iou(ex.det.chip,det.chip)>.6);   // 이미 고친 칩의 원래 자리(지운 칩 포함)
   if(same){setPicking(false);selectEdit(sc.id,same.id,true);return;}
   // 앱 화면: 다른 테마에서 고친 칩인데 이 테마 그림에서 저절로 못 찾았던 칩이면 그 고침을 이어 쓴다(두 테마에 같은 칩 고침이 둘 생기지 않게)
-  const o=sc.app?otherTheme(sc.th):null,kept=o?sc.parked.find(x=>x.dets&&x.dets[o]&&iou(x.dets[o].chip,det.chip)>.6):null;
+  const o=sc.app?otherTheme(sc.th):null;
+  let kept=o?sc.parked.find(x=>x.dets&&x.dets[o]&&iou(x.dets[o].chip,det.chip)>.6):null;
+  // 앱 새 판 그림에서 단추가 옮겨져 두 테마 모두 자리를 잃은 고침: 예전 자리와 거의 같은(IoU>.6, 다른 테마 잇기와 같은 기준) 것이 하나뿐이면 그 고침을 잇는다
+  if(!kept&&sc.app){
+    const near=sc.parked.filter(x=>okDet(x.det)&&!(x.dets&&(x.dets.light||x.dets.dark))&&iou(x.det.chip,det.chip)>.6);
+    if(near.length===1) kept=near[0];
+  }
   const ex=kept||{id:nid(),det:cpDet(det),cx:0,cy:0,k:1,len:1,hidden:false,z:bottomZ(sc)-1};   // 원래 그림과 같은 층: 먼저 옮겨 둔 칩 밑
   const prevDet=ex.det;
-  if(kept){ex.det=cpDet(det);ex.dets[sc.th]=ex.det;}
+  if(kept){if(!ex.dets) ex.dets={};ex.det=cpDet(det);ex.dets[sc.th]=ex.det;}
   else if(sc.app) ex.dets={[sc.th]:ex.det};
   let lay,cov;
   try{lay=ChipEdit.analyze(data,ex.det);cov=lay.pair?.single||ChipEdit.cover(data,ex.det.patch);}
@@ -3798,7 +3833,8 @@ function bindSheet(){
   for(const el of [$('#all'),$('#one')]) el.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();e.target.blur();}});
 }
 /* 위 줄 높이: 새 화면으로 내려갈 때 위 줄 밑에 가리지 않게(scroll-margin-top) */
-function syncBarH(){document.documentElement.style.setProperty('--bar-h',$('.bar').offsetHeight+'px');}
+function fitBar(){const top=$('.bar-top');top.classList.remove('narrow');if(top.scrollWidth>top.clientWidth+1) top.classList.add('narrow');}
+function syncBarH(){fitBar();document.documentElement.style.setProperty('--bar-h',$('.bar').offsetHeight+'px');}
 
 /* ---------- 저장·공유 ---------- */
 async function exportScreen(sc,btn,share){
@@ -3823,11 +3859,84 @@ function canShareFiles(){
   try{return !!(navigator.canShare&&navigator.canShare({files:[new File([new Blob(['x'],{type:'image/png'})],'x.png',{type:'image/png'})]}));}catch(e){return false;}
 }
 
+/* ---------- 앱 새 판 그림 ---------- */
+/* 그림이 바뀐 테마(sv가 지금 그림과 다름)는 예전 그림에서 찾은 기존 칩 자리(dets)를 버린다.
+   보일 때 새 그림에서 같은 자리 둘레를 다시 찾고(detFor), 못 찾은 칩 고침은 지우지 않고 숨겨 둔다(parked) */
+function staleDets(edits,sv,key){
+  const now=svOf(key),gone=['light','dark'].filter(t=>!sv||sv[t]!==now[t]);
+  if(!gone.length) return edits;
+  return edits.map(x=>{if(!x||!x.dets||typeof x.dets!=='object') return x;const d={...x.dets};for(const t of gone) delete d[t];return {...x,dets:d};});
+}
+
+/* ---------- 실시간 캡처(유튜브다운.com/chiplive, 에뮬레이터 속 실제 앱) ---------- */
+/* 새 탭(이름 chiplive)으로 열고, 그 페이지가 보낸 캡처를 '내 화면'에 넣는다. 목업 업데이트가 끝나면 새 그림으로 다시 불러온다.
+   그림은 메시지(postMessage)로만 받는다: 이 페이지는 바깥 연결을 막아 둔다(CSP connect-src 'none') */
+const LIVE_ORIGIN='https://xn--2j1bo5s81gjmag88b.com',LIVE_URL=LIVE_ORIGIN+'/chiplive/';
+let liveWin=null;
+function openLive(hash){
+  let w=null;try{w=window.open('','chiplive');}catch(e){}
+  if(!w){flash('새 탭을 열지 못함');return;}
+  liveWin=w;
+  let blank=false;try{blank=w.location.href==='about:blank';}catch(e){}   // 이미 열린 실시간 페이지는 다른 출처라 읽기가 막힌다
+  try{
+    if(blank) w.location.href=LIVE_URL+(hash||'');
+    else w.postMessage({type:'chip-mode',mode:hash==='#update'?'update':'capture'},LIVE_ORIGIN);   // 이미 열린 탭: 업데이트면 판을 열고, 캡처면 판을 닫는다
+    w.focus();
+  }catch(e){}
+}
+/* 목업이 다시 보이면 실시간 탭에 업데이트가 끝났는지 한 번 더 보게 한다(숨은 탭은 늦게 알 수 있어서) */
+function pokeLive(){try{if(liveWin&&!liveWin.closed) liveWin.postMessage({type:'chip-check'},LIVE_ORIGIN);}catch(e){}}
+/* 다른 탭이 바꾼 저장본에 캡처를 바로 넣는다(새로 넣은 화면과 같게: 가운데 칩 하나) → {id, n=내 화면 몇 번째} */
+async function addSaved(blob,theme){
+  const saved=await idbGet(SKEY);
+  if(!saved||saved.v!==2||!Array.isArray(saved.screens)) return null;
+  const id=nid();saved.screens.push({id,blob,theme});saved.page=id;   // 다음에 열 때도 이 캡처 화면부터
+  await idbPut(SKEY,saved);
+  try{localStorage.setItem(RKEY,Date.now().toString(36)+Math.random().toString(36).slice(2,7));}catch(e){}
+  return {id,n:saved.screens.filter(s=>s&&s.blob&&!s.page).length};
+}
+function bindAddMenu(){
+  const btn=$('#add'),menu=$('#addMenu');
+  const close=back=>{if(menu.hidden) return;menu.hidden=true;btn.setAttribute('aria-expanded','false');if(back) btn.focus();};
+  btn.addEventListener('click',()=>{const open=menu.hidden;menu.hidden=!open;btn.setAttribute('aria-expanded',String(open));if(open) $('#addPhoto').focus({preventScroll:true});});
+  $('#addPhoto').addEventListener('click',()=>{close();$('#file').click();});
+  $('#addLive').addEventListener('click',()=>{close();openLive('');});
+  document.addEventListener('pointerdown',e=>{if(!e.target.closest('.addw')) close();},true);
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!menu.hidden){e.stopPropagation();close(true);}},true);
+}
+let booted=false;const liveQ=[];
+addEventListener('message',e=>{
+  if(e.origin!==LIVE_ORIGIN||!e.data||typeof e.data!=='object') return;
+  if(booted) onLive(e);else liveQ.push(e);
+});
+async function onLive(e){
+  const d=e.data,src=e.source,reply=m=>{try{src&&src.postMessage(m,e.origin);}catch(err){}};
+  if(d.type==='chiplive-hello'){reply({type:'chip-hello'});return;}
+  if(d.type==='chiplive-updated'){                     // 새 그림이 올라갔다: 작업을 저장하고 보던 자리 그대로 다시 불러온다
+    if(!stale()) try{await flush();}catch(err){}        // 다른 탭이 작업을 바꿨으면 이 탭의 옛 작업으로 덮지 않고 다시 불러오기만
+    reloadKeep(location.pathname+'?u='+Date.now().toString(36));return;
+  }
+  if(d.type!=='chiplive-shot') return;
+  const png=d.png instanceof ArrayBuffer&&d.png.byteLength>0&&d.png.byteLength<40e6?new Blob([d.png],{type:'image/png'}):null,theme=d.night?'dark':'light';
+  if(png&&stale()){                                    // 다른 탭이 작업을 바꿨다: 저장본에 바로 넣고 그 화면으로 다시 불러온다(이 탭의 옛 작업으로 덮지 않게)
+    let r=null;try{r=await addSaved(png,theme);}catch(err){}
+    reply({type:'chiplive-ack',id:d.id,ok:!!r,label:r?MINE+' '+r.n:''});
+    if(r){try{sessionStorage.setItem(VKEY,JSON.stringify({page:r.id}));}catch(err){}location.reload();}
+    return;
+  }
+  let sc=null;
+  if(png) sc=await addScreen({blob:png,theme});
+  if(sc){labelScreens();syncBarH();showPage(sc);}
+  else flash('실시간 캡처를 넣지 못함');
+  reply({type:'chiplive-ack',id:d.id,ok:!!sc,label:sc?MINE+' '+(userScreens().indexOf(sc)+1):''});
+}
+
 /* ---------- 시작 ---------- */
 async function boot(){
   applyChrome(state.theme);
   for(const b of document.querySelectorAll('#theme button')) b.addEventListener('click',()=>setTheme(b.dataset.theme));
   buildChipCss();bindSheet();syncBarH();addEventListener('resize',syncBarH);
+  if(document.fonts&&document.fonts.ready) document.fonts.ready.then(syncBarH);   // 글꼴이 늦게 오면 폭이 바뀐다
   if('ResizeObserver' in window) new ResizeObserver(()=>{const sh=$('#sheet');if(!sh.hidden) document.documentElement.style.setProperty('--sheet-h',sh.offsetHeight+'px');}).observe($('#sheet'));
   if(canShareFiles()) document.body.dataset.share='1';
   const all=$('#all');
@@ -3836,6 +3945,8 @@ async function boot(){
     for(const sc of state.screens) for(const c of sc.chips) if(c.t==null) sc.el.chips.get(c.id).textContent=chipText(c);
     $('#one').placeholder=state.text;persist();
   });
+  bindAddMenu();
+  $('#update').addEventListener('click',()=>openLive('#update'));
   $('#file').addEventListener('change',async e=>{
     const files=[...e.target.files];e.target.value='';let bad=0,first=null;
     for(const f of files){const sc=await addScreen({blob:f});if(!sc) bad++;else if(!first) first=sc;}
@@ -3850,7 +3961,7 @@ async function boot(){
   const kept=new Map(v===2?(saved.screens||[]).filter(s=>s&&s.page).map(s=>[s.page,s]):[]);
   for(const x of PAGES) for(const [key] of x.p){
     const s=kept.get(key)||{};
-    await addScreen({id:'p-'+key,page:key,mul:s.mul,active:s.active,chips:s.chips||[],edits:s.edits||[]},true);
+    await addScreen({id:'p-'+key,page:key,mul:s.mul,active:s.active,chips:s.chips||[],edits:staleDets(s.edits||[],s.sv||(s.edits?{light:SV_1208[key+'-light'],dark:SV_1208[key+'-dark']}:null),key)},true);
   }
   // 넣은 화면은 그대로 되살린다. v1의 견본 그림 두 장(플레이스토어 사진)은 앱 화면으로 바뀌어 뺀다
   for(const s of v?(saved.screens||[]):[]) if(s&&s.blob&&!s.page) await addScreen(s,true);
@@ -3861,11 +3972,12 @@ async function boot(){
   if(ps&&ps.id===state.page){
     if(vs.kind==='edit'){
       if(ps.el.edits.has(vs.cid)) selectEdit(vs.sid,vs.cid,false);
-      else if(view.det&&okDet(view.det)&&!loading(ps)){const c=view.det.chip;pickAt(ps,{box:{x:c.x-6,y:c.y-6,w:c.w+12,h:c.h+12}});}   // 고르기만 한 칩: 같은 자리를 둘러 다시 고른다
+      else if(view.det&&okDet(view.det)&&!loading(ps)&&(!ps.app||!view.sv||svOf(ps.page)[ps.th]===view.sv)){const c=view.det.chip;pickAt(ps,{box:{x:c.x-6,y:c.y-6,w:c.w+12,h:c.h+12}});}   // 고르기만 한 칩: 같은 그림이면 같은 자리를 둘러 다시 고른다
     }
     else if(ps.chips.some(c=>c.id===vs.cid)) select(vs.sid,vs.cid,false);
   }
   if(old) idbPutNew(SKEY,snapshot()).catch(()=>{});     // 옛 칸에서 옮겨 온 것은 바로 새 칸에도(예전 판 탭이 옛 칸을 덮어써도 남게)
+  booted=true;for(const e of liveQ.splice(0)) onLive(e);
 }
 boot();
 </script>
