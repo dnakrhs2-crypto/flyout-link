@@ -4109,7 +4109,8 @@ function authLoad(){try{const a=JSON.parse(localStorage.getItem(AKEY)||'null');i
 function authSave(a){qa.auth=a;try{if(a) localStorage.setItem(AKEY,JSON.stringify(a));else localStorage.removeItem(AKEY);}catch(e){}}
 async function qaApi(path,o={}){
   if(!qa.auth) throw new QaAuthError();
-  const h={Authorization:'Bearer '+qa.auth.token,...(o.headers||{})},init={headers:h,cache:'no-store',credentials:'omit'};
+  // cache:'no-store'를 붙이면 크롬이 사전 확인(OPTIONS) 기억을 건너뛰어 화면·입력마다 왕복이 두 번이 된다(12/8 실측 6번 중 6번 → 빼면 1번). 서버 응답이 이미 no-store라 저장되지 않는다
+  const h={Authorization:'Bearer '+qa.auth.token,...(o.headers||{})},init={headers:h,credentials:'omit'};
   if(o.body!==undefined){init.method='POST';h['Content-Type']='application/json';h['X-Chiplive']='1';init.body=JSON.stringify(o.body);}
   const r=await fetch(QA_API+path,init);
   if(r.status===401){qaOut(true);throw new QaAuthError();}
