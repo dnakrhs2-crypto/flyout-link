@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="color-scheme" content="light dark">
+<title>Flyout</title>
+<link rel="preconnect" href="https://flyout.fun">
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "f4fb1501470e436fb1efa565cb4e738c"}'></script>
+<script>
+// 변아영 크리에이터 페이지로 가는 중간 페이지(2026-12-11 크리에이터 별도 광고 링크, 우리 유료 광고 아님).
+// 방문을 GA4 에 남긴 뒤 받은 질의 문자열(utm 꼬리표)을 한 글자도 안 바꾸고 붙여 넘긴다.
+// flyout.fun 은 첫 화면에서 꼬리표를 저장해 가입·결제 귀속에 쓴다(로그인 화면으로 넘어가면 GA4 쪽 꼬리표는 사라져서 방문은 여기서 센다).
+// 다른 크리에이터: 이 폴더를 복사하고 아래 STREAMER 값과 noscript 링크의 id(같은 값 2곳), DEFAULT_UTM 의 출처·캠페인 이름을 바꾼다.
+(function () {
+  var STREAMER = '87644588-3229-4c16-bf46-a36c0e0137d9';
+  var ID = 'G-L7RKHVKS28';
+  // 꼬리표 없이 들어오면(짧은 주소 flyout.kr/byunayoung) 이 링크 꼬리표를 붙이고, 주소창도 바꿔 GA4 기록에 같이 실리게 한다.
+  var DEFAULT_UTM = 'utm_source=byunayoung&utm_medium=creator_ad&utm_campaign=creator_ad_byunayoung';
+  var query = location.search;
+  if (!/[?&]utm_source=/.test(query)) {
+    query = (query ? query + '&' : '?') + DEFAULT_UTM;
+    try { history.replaceState(null, '', location.pathname + query + location.hash); } catch (e) {}
+  }
+  var target = 'https://flyout.fun/streamer/' + STREAMER + query;
+  var done = false;
+  function go() {
+    if (done) return;
+    done = true;
+    location.replace(target);
+  }
+  // 태그가 막히거나 늦어도 이 시간 안에는 넘어간다.
+  setTimeout(go, 1200);
+  if (location.protocol !== 'https:' || ['flyout.kr', 'www.flyout.kr'].indexOf(location.hostname) < 0) {
+    go();
+    return;
+  }
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = window.gtag || function () { window.dataLayer.push(arguments); };
+  window.gtag('js', new Date());
+  window.gtag('config', ID, {send_page_view: false, allow_google_signals: false, allow_ad_personalization_signals: false});
+  window.gtag('event', 'page_view', {send_to: ID, transport_type: 'beacon', event_callback: go});
+  var loader = document.createElement('script');
+  loader.async = true;
+  loader.src = 'https://www.googletagmanager.com/gtag/js?id=' + ID;
+  loader.onerror = go;
+  document.head.appendChild(loader);
+})();
+</script>
+</head>
+<body>
+<noscript><a href="https://flyout.fun/streamer/87644588-3229-4c16-bf46-a36c0e0137d9">Flyout 열기</a></noscript>
+</body>
+</html>
